@@ -10,6 +10,7 @@ package sirius.kernel;
 
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
+import sirius.kernel.commons.Explain;
 import sirius.kernel.commons.Producer;
 import sirius.kernel.commons.Strings;
 import sirius.kernel.commons.Value;
@@ -166,6 +167,9 @@ public class Setup {
      *
      * @param args the command line arguments (currently ignored)
      */
+    @SuppressWarnings("java:S1172")
+    @Explain("This is a public API that downstream code may call directly, and tools looking up main(String[]) by "
+             + "reflection depend on the classic signature.")
     public static void main(String[] args) {
         try {
             Sirius.start(new Setup(Mode.DEVELOP, Setup.class.getClassLoader()));
