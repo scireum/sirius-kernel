@@ -414,6 +414,19 @@ class JsonTest {
         assertEquals(JsonPointer.compile("/foo/bar"), Json.createPointer("foo", "bar"))
         assertEquals(JsonPointer.compile("/foo"), Json.createPointer("foo"))
         assertEquals(JsonPointer.compile("/foo/0/bar"), Json.createPointer("foo", 0, "bar"))
+        assertEquals(JsonPointer.empty(), Json.createPointer())
+    }
+
+    @Test
+    fun `JSON pointers treat slashes within a name as nested properties`() {
+        assertEquals(JsonPointer.compile("/hits/total/value"), Json.createPointer("hits/total/value"))
+        assertEquals(
+            JsonPointer.compile("/inner_hits/a/hits/total/value"),
+            Json.createPointer("inner_hits", "a", "hits/total/value")
+        )
+
+        val node = Json.parseObject("""{"hits": {"total": {"value": 42}}}""")
+        assertEquals(42, node.at(Json.createPointer("hits/total/value")).asInt())
     }
 
     @Test
