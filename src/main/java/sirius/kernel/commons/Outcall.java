@@ -236,17 +236,6 @@ public class Outcall {
 
     /**
      * Allows to modify the client before the request is sent by returning the builder that is used to create it.
-     *
-     * @return the underlying {@link HttpClient.Builder}
-     * @deprecated Use {@link #modifyClient(String)}
-     */
-    @Deprecated
-    public HttpClient.Builder modifyClient() {
-        return modifyClient(null);
-    }
-
-    /**
-     * Allows to modify the client before the request is sent by returning the builder that is used to create it.
      * <p>
      * Note that if a non-null <tt>clientSelector</tt> is given, the resulting {@link HttpClient} created by the
      * modified builder is cached and re-used with the benefit of having a connection pool to re-use connections
@@ -359,19 +348,6 @@ public class Outcall {
      * <p>
      * This will make the connection trust <strong>only</strong> self-signed certificates!
      *
-     * @return the outcall itself for fluent method calls
-     * @deprecated Use {@link #trustSelfSignedCertificates(String)}
-     */
-    @Deprecated
-    public Outcall trustSelfSignedCertificates() {
-        return trustSelfSignedCertificates(null);
-    }
-
-    /**
-     * Makes the underlying connection trust self-signed certs.
-     * <p>
-     * This will make the connection trust <strong>only</strong> self-signed certificates!
-     *
      * @param clientSelector the selector used to cache the underlying {@link HttpClient} to facilitate connection pooling
      *                       See {@link #modifyClient(String)}.
      * @return the outcall itself for fluent method calls
@@ -387,37 +363,6 @@ public class Outcall {
         }
 
         return this;
-    }
-
-    /**
-     * Sets a specified timeout value, in milliseconds, to be used
-     * when opening a communications link to the resource referenced
-     * by this outcall. If the timeout expires before the connection can be established, a
-     * {@link java.net.http.HttpConnectTimeoutException} is raised. A timeout of zero is
-     * interpreted as an infinite timeout.
-     *
-     * @param timeoutMillis specifies the connect-timeout value in milliseconds
-     * @deprecated Use {@code modifyClient().connectTimeout(Duration.ofMillis(timeoutMillis))} or
-     * {@link #withConfiguredTimeout(String, String)}
-     */
-    @Deprecated
-    public void setConnectTimeout(int timeoutMillis) {
-        modifyClient().connectTimeout(Duration.ofMillis(timeoutMillis));
-    }
-
-    /**
-     * Sets the read timeout to a specified timeout, in milliseconds.
-     * <p>
-     * Specifies the timeout when reading from Input stream when a connection is established to a
-     * resource. If the timeout expires before there is data available for read, a
-     * {@link java.net.http.HttpTimeoutException} is raised.
-     *
-     * @param timeoutMillis specifies the timeout value to be used in milliseconds
-     * @deprecated Use {@link #setReadTimeout(Duration)}
-     */
-    @Deprecated
-    public void setReadTimeout(int timeoutMillis) {
-        modifyRequest().timeout(Duration.ofMillis(timeoutMillis));
     }
 
     /**
@@ -438,27 +383,12 @@ public class Outcall {
      * Sets the connect-timeout and read-timeout to the values specified in the config block http.outcall.timeouts.*
      * where * equals the configKey parameter.
      * <p>
-     * See the http.outcall.timeouts block in component-050-kernel.conf for reference.
-     *
-     * @param configKey the config key of the timeout configuration block
-     * @return this for fluent method calls
-     * @deprecated Use {@link #withConfiguredTimeout(String, String)}
-     */
-    @Deprecated
-    public Outcall withConfiguredTimeout(@Nonnull String configKey) {
-        return withConfiguredTimeout(null, configKey);
-    }
-
-    /**
-     * Sets the connect-timeout and read-timeout to the values specified in the config block http.outcall.timeouts.*
-     * where * equals the configKey parameter.
-     * <p>
      * If the block permits <tt>maxAdditionalConnections</tt>, a request which fails because the HTTP/2 connection of
      * the client has reached its limit of concurrent streams is sent via one of up to this many additional clients
      * (and therefore connections) instead. If these are exhausted as well, the request fails as before. Slow responses
      * on any of these connections are still handled by the timeouts and the blacklist. As the additional clients are
      * cached per client selector, this has no effect if the client isn't cached (see
-     * {@link #CLIENT_SELECTOR_NO_CACHE}, which also applies to the deprecated {@link #withConfiguredTimeout(String)}).
+     * {@link #CLIENT_SELECTOR_NO_CACHE}).
      * Note that the given client selector is only applied if a <tt>connectTimeout</tt> is configured.
      * <p>
      * As this bypasses the limit chosen by the server (permitting up to <tt>maxAdditionalConnections + 1</tt> times
