@@ -340,6 +340,9 @@ public class NLS {
      * @param numeric   the numeric to insert as count
      * @return the translation with the count filled in
      */
+    @SuppressWarnings("java:S4276")
+    @Explain("The formatter is handed in as Function<Integer, String> by the public get method, so an IntFunction "
+             + "would need either an adapter at each call or a public API change.")
     private static String formatCount(String version, Function<Integer, String> formatter, int numeric) {
         return Formatter.create(version.trim()).set("count", formatter.apply(numeric)).format();
     }
