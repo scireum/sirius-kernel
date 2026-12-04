@@ -95,10 +95,16 @@ public class Json {
 
     /**
      * Creates a pointer for the given property names.
+     * <p>
+     * The names are joined with <tt>/</tt> and are not escaped. Therefore, a single name may itself be a path like
+     * <tt>hits/total/value</tt> to address a nested property, and an array element is addressed by its index. Note
+     * that <tt>~0</tt> and <tt>~1</tt> within a name are decoded as JSON pointer escapes for <tt>~</tt> and <tt>/</tt>.
      *
      * @param propertyNames the names of the properties to create a pointer for
      * @return a pointer for the given property names
      */
+    @SuppressWarnings("java:S1075")
+    @Explain("The slash is the separator of the JSON pointer syntax, not a file system path delimiter.")
     public static JsonPointer createPointer(Object... propertyNames) {
         if (propertyNames.length == 0) {
             return JsonPointer.empty();

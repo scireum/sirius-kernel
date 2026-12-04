@@ -9,6 +9,7 @@
 package sirius.kernel.xml;
 
 import com.google.common.net.HttpHeaders;
+import sirius.kernel.commons.Explain;
 import sirius.kernel.commons.Outcall;
 import sirius.kernel.commons.Strings;
 import sirius.kernel.health.Exceptions;
@@ -51,7 +52,7 @@ public class XMLCall {
      *
      * @param url the target URL to call
      * @return an <tt>XMLCall</tt> which can be used to send and receive XML
-     * @throws IOException in case of an IO error
+     * @throws IOException never actually thrown, only declared for backwards compatibility
      */
     public static XMLCall to(URL url) throws IOException {
         try {
@@ -67,7 +68,7 @@ public class XMLCall {
      * @param url         the target URL to call
      * @param contentType the Content-Type to use
      * @return a new instance to perform the xml call
-     * @throws IOException in case of an IO error
+     * @throws IOException never actually thrown, only declared for backwards compatibility
      */
     public static XMLCall to(URL url, String contentType) throws IOException {
         try {
@@ -82,7 +83,7 @@ public class XMLCall {
      *
      * @param uri the target URI to call
      * @return an <tt>XMLCall</tt> which can be used to send and receive XML
-     * @throws IOException in case of an IO error
+     * @throws IOException never actually thrown, only declared for backwards compatibility
      */
     public static XMLCall to(URI uri) throws IOException {
         return to(uri, "text/xml");
@@ -94,8 +95,10 @@ public class XMLCall {
      * @param uri         the target URI to call
      * @param contentType the Content-Type to use
      * @return a new instance to perform the xml call
-     * @throws IOException in case of an IO error
+     * @throws IOException never actually thrown, only declared for backwards compatibility
      */
+    @SuppressWarnings("java:S1130")
+    @Explain("Removing the exception would break callers which catch it around this call only.")
     public static XMLCall to(URI uri, String contentType) throws IOException {
         return new XMLCall(uri, contentType);
     }

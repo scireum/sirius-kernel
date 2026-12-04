@@ -107,7 +107,9 @@ public class ComparableTuple<F extends Comparable<F>, S> extends Tuple<F, S>
         return getFirst().compareTo(o.getFirst());
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "java:S2162"})
+    @Explain("Equality is deliberately defined by compareTo, i.e. by the first element only. It therefore differs from "
+             + "Tuple.equals in any case, which a getClass() check would not change, and there are no subclasses.")
     @Override
     public boolean equals(Object obj) {
         if (obj == null) {
