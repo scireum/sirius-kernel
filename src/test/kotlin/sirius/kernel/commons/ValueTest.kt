@@ -991,6 +991,15 @@ class ValueTest {
         assertEquals("", Value.of("abc").right(Int.MIN_VALUE))
     }
 
+    @Test
+    fun `regExReplace returns a new value and leaves the original untouched`() {
+        val original = Value.of("a1b22")
+        val replaced = original.regExReplace("\\d+", "#")
+        assertEquals("a#b#", replaced.asString())
+        assertEquals("a1b22", original.asString())
+        assertSame(Value.EMPTY, Value.EMPTY.regExReplace("a", "b"))
+    }
+
     /**
      * Holds the fixed point in time which the date conversion tests revolve around, and the argument sources of the
      * parameterized tests.

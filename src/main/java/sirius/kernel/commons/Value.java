@@ -1911,18 +1911,20 @@ public class Value {
 
     /**
      * Replaces the given regular expression <tt>pattern</tt> with the given replacement in the string representation
-     * of the wrapped object
+     * of the wrapped object.
+     * <p>
+     * Just like {@link #replace(String, String)}, this leaves this value untouched and returns a new one.
      *
      * @param pattern     the regular expression to replace
      * @param replacement the replacement to be used for <tt>pattern</tt>
-     * @return a <tt>Value</tt> where all occurrences of pattern in the string <tt>representation</tt> of the
+     * @return a new <tt>Value</tt> where all occurrences of pattern in the string <tt>representation</tt> of the
      * wrapped value are replaced by <tt>replacement</tt>. If the wrapped value is null, <tt>this</tt>
      * is returned.
      */
     @Nonnull
     public Value regExReplace(String pattern, String replacement) {
         if (data != null) {
-            data = data.toString().replaceAll(pattern, replacement);
+            return Value.of(data.toString().replaceAll(pattern, replacement));
         }
         return this;
     }
