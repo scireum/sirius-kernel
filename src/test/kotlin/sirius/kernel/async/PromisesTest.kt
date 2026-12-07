@@ -10,6 +10,10 @@ package sirius.kernel.async
 
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
@@ -142,5 +146,56 @@ class PromisesTest {
 
         assertTrue(result.await(Duration.ofSeconds(5)))
         assertEquals((0 until 20).toList(), result.get())
+    }
+
+    @Test
+    fun `parallel completes exactly once if the last promises complete simultaneously`() {
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val deadline = System.nanoTime() + Duration.ofMillis(500).toNanos()
+            var iterations = 0
+            while (System.nanoTime() < deadline) {
+                val successCalls = AtomicInteger()
+                val promises = List(2) { Promise<Int>() }
+                Promises.parallel(promises).onSuccess { _ -> successCalls.incrementAndGet() }
+
+                val ready = CountDownLatch(2)
+                val start = AtomicBoolean()
+                val tasks = promises.mapIndexed { index, promise ->
+                    executor.submit {
+                        ready.countDown()
+                        while (!start.get()) {
+                            Thread.onSpinWait()
+                        }
+                        promise.success(index)
+                    }
+                }
+                ready.await()
+                start.set(true)
+                tasks.forEach { it.get() }
+
+                assertEquals(1, successCalls.get(), "Success handlers ran twice in iteration $iterations")
+                iterations++
+            }
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `parallel fails only once if several promises fail`() {
+        val firstFailure = IllegalStateException("Failed first")
+        val promises = List(3) { Promise<String>() }
+        val result = Promises.parallel(promises)
+        val failureCalls = AtomicInteger()
+        result.onFailure { _ -> failureCalls.incrementAndGet() }
+
+        promises[0].fail(firstFailure)
+        promises[1].fail(IllegalStateException("Failed second"))
+        promises[2].success("c")
+
+        assertEquals(1, failureCalls.get())
+        assertSame(firstFailure, result.failure)
+        assertFalse(result.isSuccessful)
     }
 }
