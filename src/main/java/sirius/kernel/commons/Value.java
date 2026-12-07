@@ -650,10 +650,29 @@ public class Value {
                 return (T) Enum.valueOf((Class<Enum>) targetClazz, asString(""));
             } catch (Exception exception) {
                 Exceptions.ignore(exception);
-                return (T) Enum.valueOf((Class<Enum>) targetClazz, asString("").toUpperCase());
+                return coerceToUpperCaseEnumConstant(targetClazz, defaultValue);
             }
         }
         return continueCoerceWithConversion(targetClazz, defaultValue);
+    }
+
+    /**
+     * Resolves the upper-cased string representation as constant of the given enum or returns the default value if
+     * there is no such constant.
+     *
+     * @param targetClazz  the enum class to resolve the constant in
+     * @param defaultValue the value to return if no matching constant exists
+     * @param <T>          the type of the enum
+     * @return the matching enum constant or <tt>defaultValue</tt>
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private <T> T coerceToUpperCaseEnumConstant(Class<T> targetClazz, T defaultValue) {
+        try {
+            return (T) Enum.valueOf((Class<Enum>) targetClazz, asString("").toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            Exceptions.ignore(exception);
+            return defaultValue;
+        }
     }
 
     private <T> T continueCoerceWithConversion(Class<T> targetClazz, T defaultValue) {

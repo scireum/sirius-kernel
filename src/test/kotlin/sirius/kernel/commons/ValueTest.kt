@@ -948,6 +948,21 @@ class ValueTest {
         assertSame(defaultValue, Value.of(data).coerce(type, defaultValue))
     }
 
+    @ParameterizedTest(name = "\"{0}\" with default {1} is {2}")
+    @CsvSource(
+        delimiter = '|', nullValues = ["null"], textBlock = """
+        nope  | DAYS | DAYS
+        nope  | null | null
+        hours | DAYS | HOURS"""
+    )
+    fun `coerce returns the default for unknown enum constants`(
+        data: String,
+        defaultValue: TimeUnit?,
+        expected: TimeUnit?
+    ) {
+        assertEquals(expected, Value.of(data).coerce(TimeUnit::class.java, defaultValue))
+    }
+
     /**
      * Holds the fixed point in time which the date conversion tests revolve around, and the argument sources of the
      * parameterized tests.
