@@ -646,6 +646,42 @@ class TokenizerTest {
         assertEquals("  1: 3: Premature end of string constant", tokenizer.problemCollector.single().message)
     }
 
+    @Test
+    fun `a leading decimal separator yields a DECIMAL token`() {
+        val token = tokenize(".5").single()
+
+        assertTrue(token.isDecimal())
+        assertEquals(".5", token.contents)
+        assertEquals(".5", token.source)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        ,5  | .5
+        -,5 | -.5"""
+    )
+    fun `a leading localized decimal separator starts a number`(input: String, expectedContents: String) {
+        val tokenizer = tokenizer(input)
+        tokenizer.decimalSeparator = ','
+
+        val token = tokenizer.consume()
+        assertTrue(token.isDecimal())
+        assertEquals(expectedContents, token.contents)
+        assertEquals(input, token.source)
+        assertTrue(tokenizer.atEnd())
+    }
+
+    @Test
+    fun `a leading period does not start a number if the decimal separator is localized`() {
+        val tokenizer = tokenizer(".5")
+        tokenizer.decimalSeparator = ','
+
+        assertTrue(tokenizer.consume().isSymbol("."))
+        assertTrue(tokenizer.consume().isInteger())
+        assertTrue(tokenizer.atEnd())
+    }
+
     /**
      * Creates a tokenizer with default settings for the given input.
      */

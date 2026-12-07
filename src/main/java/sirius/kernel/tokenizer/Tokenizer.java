@@ -208,7 +208,8 @@ public class Tokenizer extends Lookahead<Token> {
     /**
      * Determines if the underlying input is looking at the start of a number.
      * <p>
-     * By default this is either indicated by a digit or by '-' followed by a digit or a '.' followed by a digit.
+     * By default this is either indicated by a digit or by '-' followed by a digit or a decimal separator followed by
+     * a digit (optionally preceded by a '-').
      *
      * @return <tt>true</tt> if the current input is the start of a numeric constant, <tt>false</tt> otherwise
      */
@@ -216,8 +217,8 @@ public class Tokenizer extends Lookahead<Token> {
     protected boolean isAtStartOfNumber() {
         return input.current().isDigit()
                || input.current().is('-') && input.next().isDigit()
-               || input.current().is('-') && input.next().is('.') && input.next(2).isDigit()
-               || input.current().is('.') && input.next().isDigit();
+               || input.current().is('-') && input.next().is(decimalSeparator) && input.next(2).isDigit()
+               || input.current().is(decimalSeparator) && input.next().isDigit();
     }
 
     /**
@@ -542,7 +543,11 @@ public class Tokenizer extends Lookahead<Token> {
      */
     protected Token fetchNumber() {
         Token result = Token.create(Token.TokenType.INTEGER, input.current());
-        result.addToContent(input.consume());
+        if (input.current().is(decimalSeparator)) {
+            result = handleDecimalSeparatorInNumber(result);
+        } else {
+            result.addToContent(input.consume());
+        }
         while (isAtNumericCharacter()) {
             if (input.current().is(groupingSeparator)) {
                 result.addToSource(input.consume());
