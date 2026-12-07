@@ -366,8 +366,7 @@ public class Tokenizer extends Lookahead<Token> {
      */
     protected boolean handleStringEscape(char separator, char escapeChar, Token stringToken) {
         if (input.current().is(separator)) {
-            stringToken.addToContent(separator);
-            stringToken.addToSource(input.consume());
+            stringToken.addToContent(input.consume());
             return true;
         } else if (input.current().is(escapeChar)) {
             stringToken.silentAddToContent(escapeChar);

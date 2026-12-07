@@ -617,6 +617,14 @@ class TokenizerTest {
         assertEquals(expected, token.isIdentifier(*candidates.split(" ").toTypedArray()))
     }
 
+    @Test
+    fun `an escaped delimiter appears only once in the source`() {
+        val token = tokenize(""""a\"b"""").single()
+
+        assertEquals("a\"b", token.contents)
+        assertEquals(""""a\"b"""", token.source)
+    }
+
     /**
      * Creates a tokenizer with default settings for the given input.
      */
