@@ -34,8 +34,8 @@ class TokenizerTest {
 
         assertEquals(listOf("hello", "world_2", "x"), tokens.map { it.contents })
         assertTrue(tokens.all { it.isIdentifier() })
-        assertTrue(tokens[0].isIdentifierNamed("hello"))
-        assertFalse(tokens[0].isIdentifierNamed("world_2"))
+        assertTrue(tokens[0].isIdentifier("hello"))
+        assertFalse(tokens[0].isIdentifier("world_2"))
     }
 
     @Test
@@ -63,7 +63,7 @@ class TokenizerTest {
 
         assertTrue(tokens[0].isDecimal())
         assertEquals("1.", tokens[0].contents)
-        assertTrue(tokens[1].isIdentifierNamed("foo"))
+        assertTrue(tokens[1].isIdentifier("foo"))
     }
 
     @ParameterizedTest
@@ -148,7 +148,7 @@ class TokenizerTest {
 
         assertTrue(tokens[0].isInteger())
         assertEquals("3", tokens[0].contents)
-        assertTrue(tokens[1].isIdentifierNamed("ex"))
+        assertTrue(tokens[1].isIdentifier("ex"))
     }
 
     @Test
@@ -197,7 +197,7 @@ class TokenizerTest {
         assertEquals("2x3", tokenizer.consume().contents)
         assertEquals("2x3", tokenizer.consume().contents)
         assertEquals("2", tokenizer.consume().contents)
-        assertTrue(tokenizer.consume().isIdentifierNamed("e3"))
+        assertTrue(tokenizer.consume().isIdentifier("e3"))
     }
 
     @Test
@@ -241,7 +241,7 @@ class TokenizerTest {
         val token = tokenizer.consume()
 
         assertEquals("abc", token.contents)
-        assertTrue(tokenizer.consume().isIdentifierNamed("x"))
+        assertTrue(tokenizer.consume().isIdentifier("x"))
         assertEquals("  1: 5: Premature end of string constant", tokenizer.problemCollector.single().message)
     }
 
@@ -254,7 +254,7 @@ class TokenizerTest {
 
         assertEquals("a`b", tokenizer.consume().contents)
         assertTrue(tokenizer.consume().isSymbol("\""))
-        assertTrue(tokenizer.consume().isIdentifierNamed("c"))
+        assertTrue(tokenizer.consume().isIdentifier("c"))
         assertTrue(tokenizer.consume().isSymbol("\""))
         val unescaped = tokenizer.consume()
         assertTrue(unescaped.isString())
@@ -293,7 +293,7 @@ class TokenizerTest {
         assertEquals("name", token.contents)
         assertEquals("name:", token.source)
         assertEquals(1, token.pos)
-        assertTrue(tokenizer.consume().isIdentifierNamed("value"))
+        assertTrue(tokenizer.consume().isIdentifier("value"))
     }
 
     @Test
@@ -308,7 +308,7 @@ class TokenizerTest {
         assertEquals("IF", upper.contents)
         assertEquals("IF", upper.source)
         assertTrue(tokenizer.consume().isKeyword("if"))
-        assertTrue(tokenizer.consume().isIdentifierNamed("iff"))
+        assertTrue(tokenizer.consume().isIdentifier("iff"))
     }
 
     @Test
@@ -377,7 +377,7 @@ class TokenizerTest {
         val hashComment = tokenizer("a # b")
         hashComment.lineComment = "#"
         assertEquals("#", hashComment.lineComment)
-        assertTrue(hashComment.consume().isIdentifierNamed("a"))
+        assertTrue(hashComment.consume().isIdentifier("a"))
         assertTrue(hashComment.atEnd())
 
         val noComment = tokenizer("a // b")
@@ -413,7 +413,7 @@ class TokenizerTest {
     fun `control characters are reported and skipped`() {
         val tokenizer = tokenizer("\u0001 a")
 
-        assertTrue(tokenizer.consume().isIdentifierNamed("a"))
+        assertTrue(tokenizer.consume().isIdentifier("a"))
         val problem = tokenizer.problemCollector.single()
         assertEquals(ParseError.Severity.ERROR, problem.severity)
         assertTrue(problem.message.startsWith("  1: 1: Invalid character in input"))
@@ -500,7 +500,7 @@ class TokenizerTest {
         tokenizer.consumeExpectedSymbol("(")
         tokenizer.consumeExpectedKeyword("select")
 
-        assertTrue(tokenizer.current().isIdentifierNamed("x"))
+        assertTrue(tokenizer.current().isIdentifier("x"))
         assertEquals(
             listOf(
                 "  1: 1: Unexpected token: 'x'. Expected: '('",
@@ -604,6 +604,19 @@ class TokenizerTest {
         }
     }
 
+    @ParameterizedTest(name = "candidates [{0}]: {1}")
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        foo     | true
+        bar foo | true
+        bar     | false"""
+    )
+    fun `identifiers read by the tokenizer can be checked by their name`(candidates: String, expected: Boolean) {
+        val token = tokenizer("foo").current()
+
+        assertEquals(expected, token.isIdentifier(*candidates.split(" ").toTypedArray()))
+    }
+
     /**
      * Creates a tokenizer with default settings for the given input.
      */
@@ -624,14 +637,6 @@ class TokenizerTest {
         }
         return result
     }
-
-    /**
-     * Determines if this token is an identifier with the given content.
-     * <p>
-     * [Token.isIdentifier] with arguments compares the trigger, which identifiers read by the tokenizer leave empty,
-     * so the content is checked here instead.
-     */
-    private fun Token.isIdentifierNamed(name: String) = isIdentifier() && contents == name
 
     /**
      * A reader which fails on every read, to simulate I/O errors of the underlying input.

@@ -356,18 +356,24 @@ public class Token implements Position {
     /**
      * Determines if this token is an identifier.
      * <p>
-     * If a list of <tt>values</tt> is given, this method checks that the content matches one of them.
+     * If a list of <tt>values</tt> is given, this method checks that the content matches one of them (exactly, i.e.
+     * case-sensitive). Note that, unlike for most other token types, the trigger is not checked, as the tokenizer
+     * leaves the trigger of identifiers empty.
      *
      * @param values the values to check for. If the list es empty, only the token type is checked.
+     *               <tt>null</tt> values are ignored.
      * @return <tt>true</tt> if this token is an identifier and matches one of the given <tt>values</tt> if the list
      * is not empty.
      */
     public boolean isIdentifier(String... values) {
+        if (!is(TokenType.ID)) {
+            return false;
+        }
         if (values.length == 0) {
-            return is(TokenType.ID);
+            return true;
         }
         for (String value : values) {
-            if (matches(TokenType.ID, value)) {
+            if (value != null && value.equals(getContents())) {
                 return true;
             }
         }
