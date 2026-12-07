@@ -29,6 +29,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.Optional
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import java.util.stream.Stream
 import kotlin.test.assertEquals
@@ -153,7 +154,15 @@ class ValueTest {
         assertEquals(null, Value.of("").asLocalDate(null))
         assertEquals(LocalDate.of(1994, 5, 8), Value.of(LocalDate.of(1994, 5, 8)).asLocalDate(null))
         assertEquals(LocalDate.of(1994, 5, 8), Value.of(LocalDateTime.of(1994, 5, 8, 10, 30)).asLocalDate(null))
-        assertEquals(LocalDate.of(2018, 9, 21), Value.of(1537539103268).asLocalDate(null))
+
+        // 1537539103268 is 2018-09-21T14:11:43Z, which is already the next day in e.g. Pacific/Kiritimati (UTC+14)...
+        val originalZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
+        try {
+            assertEquals(LocalDate.of(2018, 9, 21), Value.of(1537539103268).asLocalDate(null))
+        } finally {
+            TimeZone.setDefault(originalZone)
+        }
     }
 
     @Test
@@ -902,6 +911,31 @@ class ValueTest {
         assertSame(invalid, invalid.tryParseLocalDate(null as DateTimeFormatter?))
         assertSame(invalid, invalid.tryParseLocalDate(""))
         assertSame(Value.EMPTY, Value.EMPTY.tryParseLocalDate(formatter))
+    }
+
+    @Test
+    fun `date conversions use the default time zone rather than UTC`() {
+        val originalZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
+        try {
+            // 10:15:30.123 UTC is 15:45:30.123 in India (UTC+05:30)...
+            assertEquals(LocalTime.of(15, 45, 30, 123_000_000), Value.of(INSTANT).asLocalTime(null))
+            assertEquals(
+                LocalDateTime.of(2024, 3, 15, 15, 45, 30, 123_000_000),
+                Value.of(Date.from(INSTANT)).asLocalDateTime(null)
+            )
+            assertEquals(
+                LocalDateTime.of(2024, 3, 15, 15, 45, 30, 123_000_000),
+                Value.of(INSTANT.toEpochMilli()).asLocalDateTime(null)
+            )
+            assertEquals(ZoneId.of("Asia/Kolkata"), Value.of(INSTANT).asZonedDateTime(null)?.zone)
+            assertEquals(
+                LocalDateTime.of(2024, 3, 15, 15, 45, 30, 123_000_000),
+                Value.of(INSTANT).asZonedDateTime(null)?.toLocalDateTime()
+            )
+        } finally {
+            TimeZone.setDefault(originalZone)
+        }
     }
 
     /**
