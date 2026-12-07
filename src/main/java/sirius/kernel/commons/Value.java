@@ -1109,18 +1109,10 @@ public class Value {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalDate();
         }
         if (is(Date.class)) {
-            return Instant.ofEpochMilli(((Date) data).getTime()).atZone(ZoneId.systemDefault()).toLocalDate();
+            return toInstant((Date) data).atZone(ZoneId.systemDefault()).toLocalDate();
         }
         if (is(Calendar.class)) {
             return Instant.ofEpochMilli(((Calendar) data).getTimeInMillis())
-                          .atZone(ZoneId.systemDefault())
-                          .toLocalDate();
-        }
-        if (is(java.sql.Date.class)) {
-            return Instant.ofEpochMilli(((java.sql.Date) data).getTime()).atZone(ZoneId.systemDefault()).toLocalDate();
-        }
-        if (is(Timestamp.class)) {
-            return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime())
                           .atZone(ZoneId.systemDefault())
                           .toLocalDate();
         }
@@ -1160,18 +1152,10 @@ public class Value {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
         }
         if (is(Date.class)) {
-            return LocalDateTime.ofInstant(Instant.ofEpochMilli(((Date) data).getTime()), ZoneId.systemDefault());
+            return LocalDateTime.ofInstant(toInstant((Date) data), ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
             return LocalDateTime.ofInstant(Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()),
-                                           ZoneId.systemDefault());
-        }
-        if (is(java.sql.Date.class)) {
-            return LocalDateTime.ofInstant(Instant.ofEpochMilli(((java.sql.Date) data).getTime()),
-                                           ZoneId.systemDefault());
-        }
-        if (is(Timestamp.class)) {
-            return LocalDateTime.ofInstant(Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()),
                                            ZoneId.systemDefault());
         }
         if (is(long.class) || is(Long.class)) {
@@ -1210,17 +1194,10 @@ public class Value {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalTime();
         }
         if (is(Date.class)) {
-            return LocalTime.ofInstant(Instant.ofEpochMilli(((Date) data).getTime()), ZoneId.systemDefault());
+            return LocalTime.ofInstant(toInstant((Date) data), ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
             return LocalTime.ofInstant(Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()),
-                                       ZoneId.systemDefault());
-        }
-        if (is(java.sql.Date.class)) {
-            return LocalTime.ofInstant(Instant.ofEpochMilli(((java.sql.Date) data).getTime()), ZoneId.systemDefault());
-        }
-        if (is(Timestamp.class)) {
-            return LocalTime.ofInstant(Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()),
                                        ZoneId.systemDefault());
         }
         if (is(long.class) || is(Long.class)) {
@@ -1262,16 +1239,10 @@ public class Value {
             return (ZonedDateTime) data;
         }
         if (is(Date.class)) {
-            return Instant.ofEpochMilli(((Date) data).getTime()).atZone(ZoneId.systemDefault());
+            return toInstant((Date) data).atZone(ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
             return Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()).atZone(ZoneId.systemDefault());
-        }
-        if (is(java.sql.Date.class)) {
-            return Instant.ofEpochMilli(((java.sql.Date) data).getTime()).atZone(ZoneId.systemDefault());
-        }
-        if (is(Timestamp.class)) {
-            return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()).atZone(ZoneId.systemDefault());
         }
         if (is(long.class) || is(Long.class)) {
             return Instant.ofEpochMilli((long) data).atZone(ZoneId.systemDefault());
@@ -1313,21 +1284,31 @@ public class Value {
             return ((ZonedDateTime) data).toInstant();
         }
         if (is(Date.class)) {
-            return Instant.ofEpochMilli(((Date) data).getTime());
+            return toInstant((Date) data);
         }
         if (is(Calendar.class)) {
             return Instant.ofEpochMilli(((Calendar) data).getTimeInMillis());
-        }
-        if (is(java.sql.Date.class)) {
-            return Instant.ofEpochMilli(((java.sql.Date) data).getTime());
-        }
-        if (is(Timestamp.class)) {
-            return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime());
         }
         if (is(long.class) || is(Long.class)) {
             return Instant.ofEpochMilli((long) data);
         }
         return defaultValue;
+    }
+
+    /**
+     * Converts the given legacy date into an {@link Instant}.
+     * <p>
+     * A {@link Timestamp} keeps its full (nanosecond) precision. Other dates are converted via their epoch
+     * milliseconds, as {@link java.sql.Date#toInstant()} and {@link java.sql.Time#toInstant()} are unsupported.
+     *
+     * @param date the date to convert
+     * @return the point in time represented by the given date
+     */
+    private static Instant toInstant(Date date) {
+        if (date instanceof Timestamp timestamp) {
+            return timestamp.toInstant();
+        }
+        return Instant.ofEpochMilli(date.getTime());
     }
 
     /**

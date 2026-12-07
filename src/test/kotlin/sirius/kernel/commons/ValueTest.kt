@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import sirius.kernel.nls.NLS
 import java.io.IOException
 import java.math.BigDecimal
+import java.sql.Time
 import java.sql.Timestamp
 import java.time.Instant
 import java.time.LocalDate
@@ -1000,6 +1001,24 @@ class ValueTest {
         assertSame(Value.EMPTY, Value.EMPTY.regExReplace("a", "b"))
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for date conversions keep the sub-millisecond precision of timestamps")
+    fun `date conversions keep the sub-millisecond precision of timestamps`(
+        conversion: (Value) -> Any?,
+        expected: Any
+    ) {
+        val timestamp = Timestamp.from(INSTANT)
+        timestamp.nanos = 123_456_789
+
+        assertEquals(expected, conversion(Value.of(timestamp)))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for date conversions accept sql times")
+    fun `date conversions accept sql times`(conversion: (Value) -> Any?, expected: Any) {
+        assertEquals(expected, conversion(Value.of(Time(INSTANT.toEpochMilli()))))
+    }
+
     /**
      * Holds the fixed point in time which the date conversion tests revolve around, and the argument sources of the
      * parameterized tests.
@@ -1272,6 +1291,44 @@ class ValueTest {
                 Arguments.of("", Int::class.javaObjectType, 5),
                 Arguments.of("abc", Int::class.javaObjectType, null),
                 Arguments.of("abc", Amount::class.java, null)
+            )
+        }
+
+        @JvmStatic
+        private fun `generator for date conversions keep the sub-millisecond precision of timestamps`(): Stream<Arguments> {
+            val expected = INSTANT.plusNanos(456_789)
+            val zone = ZoneId.systemDefault()
+            return Stream.of(
+                Arguments.of(Named.of("asInstant", { value: Value -> value.asInstant(null) }), expected),
+                Arguments.of(
+                    Named.of("asZonedDateTime", { value: Value -> value.asZonedDateTime(null) }),
+                    expected.atZone(zone)
+                ),
+                Arguments.of(
+                    Named.of("asLocalDateTime", { value: Value -> value.asLocalDateTime(null) }),
+                    LocalDateTime.ofInstant(expected, zone)
+                ),
+                Arguments.of(
+                    Named.of("asLocalTime", { value: Value -> value.asLocalTime(null) }),
+                    LocalTime.ofInstant(expected, zone)
+                ),
+                Arguments.of(
+                    Named.of(
+                        "coerce to LocalDateTime",
+                        { value: Value -> value.coerce(LocalDateTime::class.java, null) }),
+                    LocalDateTime.ofInstant(expected, zone)
+                )
+            )
+        }
+
+        @JvmStatic
+        private fun `generator for date conversions accept sql times`(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of(
+                    Named.of("asLocalTime", { value: Value -> value.asLocalTime(null) }),
+                    LocalTime.ofInstant(INSTANT, ZoneId.systemDefault())
+                ),
+                Arguments.of(Named.of("asInstant", { value: Value -> value.asInstant(null) }), INSTANT)
             )
         }
 
