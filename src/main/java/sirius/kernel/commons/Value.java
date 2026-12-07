@@ -1641,11 +1641,11 @@ public class Value {
         }
         String value = asString();
         if (length < 0) {
-            length = length * -1;
-            if (value.length() < length) {
+            // Compare without negating the length, as -Integer.MIN_VALUE overflows...
+            if (length <= -value.length()) {
                 return "";
             }
-            return value.substring(length);
+            return value.substring(-length);
         } else {
             if (value.length() < length) {
                 return value;
@@ -1675,11 +1675,11 @@ public class Value {
         }
         String value = asString();
         if (length < 0) {
-            length = length * -1;
-            if (value.length() < length) {
-                return value;
+            // Compare without negating the length, as -Integer.MIN_VALUE overflows...
+            if (length <= -value.length()) {
+                return "";
             }
-            return value.substring(0, value.length() - length);
+            return value.substring(0, value.length() + length);
         } else {
             if (value.length() < length) {
                 return value;

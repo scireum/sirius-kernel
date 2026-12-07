@@ -974,6 +974,23 @@ class ValueTest {
         }
     }
 
+    @ParameterizedTest(name = "right({0}) of \"abc\" is \"{1}\"")
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        -5 | ''
+        -3 | ''
+        -2 | a"""
+    )
+    fun `right with a negative length yields an empty string if the value is too short`(length: Int, expected: String) {
+        assertEquals(expected, Value.of("abc").right(length))
+    }
+
+    @Test
+    fun `left and right omit everything for the smallest possible negative length`() {
+        assertEquals("", Value.of("abc").left(Int.MIN_VALUE))
+        assertEquals("", Value.of("abc").right(Int.MIN_VALUE))
+    }
+
     /**
      * Holds the fixed point in time which the date conversion tests revolve around, and the argument sources of the
      * parameterized tests.
