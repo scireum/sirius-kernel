@@ -79,7 +79,7 @@ public class Wait {
     }
 
     /**
-     * Waits for a random amount of millisecond within the given bounds.
+     * Waits for a random amount of millisecond within the given bounds (both inclusive).
      * <p>
      * Note that minWaitMillis may be negative. This can be used to only block the thread in a given percentage of
      * all calls. So if the thread should wait between 0 and 500ms in 50% of all calls
@@ -95,8 +95,9 @@ public class Wait {
         if (minWaitMillis > maxWaitMillis || maxWaitMillis < 0) {
             return;
         }
-        int pauseInMillis = minWaitMillis + rnd.nextInt(maxWaitMillis - minWaitMillis);
-        millis(pauseInMillis);
+        // The range is computed as long, as it would overflow an int for very wide bounds...
+        long pauseInMillis = minWaitMillis + rnd.nextLong((long) maxWaitMillis - minWaitMillis + 1);
+        millis((int) pauseInMillis);
     }
 
     /**

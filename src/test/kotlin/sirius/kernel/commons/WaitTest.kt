@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.Duration
@@ -85,6 +86,28 @@ class WaitTest {
         assertTrue(measureMillis { Wait.duration(Duration.ofMillis(-1000)) } < LONG_WAIT_MILLIS)
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for randomMillis and randomSeconds accept equal bounds")
+    fun `randomMillis and randomSeconds accept equal bounds`(wait: () -> Unit) {
+        assertTrue(measureMillis(wait) >= 20)
+    }
+
+    @Test
+    fun `randomMillis accepts equal bounds of zero`() {
+        assertTrue(measureMillis { Wait.randomMillis(0, 0) } < LONG_WAIT_MILLIS)
+    }
+
+    @ParameterizedTest(name = "randomMillis({0}, {1})")
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        -2147483648 | 0
+        -2147483647 | 1"""
+    )
+    fun `randomMillis accepts bounds spanning the whole int range`(minimum: Int, maximum: Int) {
+        // Both bound pairs wait at most a millisecond, but their range does not fit into an int...
+        assertTrue(measureMillis { Wait.randomMillis(minimum, maximum) } < LONG_WAIT_MILLIS)
+    }
+
     /**
      * Executes the given block and returns how many milliseconds it took.
      */
@@ -117,6 +140,14 @@ class WaitTest {
                 Arguments.of(named("randomMillis(10000, 1000)", { Wait.randomMillis(10_000, 1_000) })),
                 Arguments.of(named("randomMillis(-10000, -1)", { Wait.randomMillis(-10_000, -1) })),
                 Arguments.of(named("randomSeconds(10.0, 1.0)", { Wait.randomSeconds(10.0, 1.0) }))
+            )
+        }
+
+        @JvmStatic
+        private fun `generator for randomMillis and randomSeconds accept equal bounds`(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of(named("randomMillis(20, 20)", { Wait.randomMillis(20, 20) })),
+                Arguments.of(named("randomSeconds(0.02, 0.02)", { Wait.randomSeconds(0.02, 0.02) }))
             )
         }
     }
