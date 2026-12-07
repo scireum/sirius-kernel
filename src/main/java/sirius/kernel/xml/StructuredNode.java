@@ -347,8 +347,7 @@ public class StructuredNode {
     @Nullable
     private String queryXMLString(String path, boolean includeOuter) {
         try {
-            XPath xpath = XPATH.newXPath();
-            Object result = xpath.evaluate(path, node, XPathConstants.NODE);
+            Object result = compile(path).evaluate(node, XPathConstants.NODE);
             if (result == null) {
                 return null;
             }

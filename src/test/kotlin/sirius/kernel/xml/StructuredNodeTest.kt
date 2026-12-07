@@ -203,6 +203,21 @@ class StructuredNodeTest {
         assertEquals(Node.ELEMENT_NODE, root.node.nodeType)
     }
 
+    @Test
+    fun `queryXMLString resolves prefixes using the given namespace context`() {
+        val context = BasicNamespaceContext().withNamespace("t", "urn:test")
+        val root = parse("""<root xmlns:x="urn:test"><x:item><x:inner>value</x:inner></x:item></root>""", context)
+
+        assertEquals(
+            """<x:itemxmlns:x="urn:test"><x:inner>value</x:inner></x:item>""",
+            root.queryXMLString("t:item")?.withoutWhitespace()
+        )
+        assertEquals(
+            """<x:innerxmlns:x="urn:test">value</x:inner>""",
+            root.queryInnerXMLString("t:item")?.withoutWhitespace()
+        )
+    }
+
     /**
      * Parses the given XML and returns its root element.
      *
