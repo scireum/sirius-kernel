@@ -73,10 +73,20 @@ public class Context implements Map<String, Object> {
         return Value.of(get(key));
     }
 
+    /**
+     * Associates the given value with the given key, applying the same checks as {@link #set(String, Object)}.
+     *
+     * @param key   the key to which the value will be bound
+     * @param value the value to be associated with the given key
+     * @return the value previously associated with the key, or <tt>null</tt> if there was none (or it was
+     * <tt>null</tt>), as specified by {@link Map#put(Object, Object)}
+     * @throws IllegalArgumentException if the given value is a {@link Value} or an {@link Optional}
+     */
     @Override
     public Object put(String key, Object value) {
+        Object previousValue = data.get(key);
         set(key, value);
-        return value;
+        return previousValue;
     }
 
     /**

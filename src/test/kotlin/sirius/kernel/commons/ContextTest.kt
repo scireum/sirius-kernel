@@ -144,6 +144,22 @@ class ContextTest {
         assertEquals("Context: [{a=1, b=2}]", Context.create().set("b", 2).set("a", 1).toString())
     }
 
+    @Test
+    fun `put returns the previously associated value like Map#put`() {
+        val context = Context.create()
+        assertNull(context.put("a", 1))
+        assertEquals(1, context.put("a", 2))
+        assertEquals(2, context["a"])
+    }
+
+    @Test
+    fun `putIfAbsent returns null for a new key and keeps an existing value`() {
+        val context = Context.create()
+        assertNull(context.putIfAbsent("a", 1))
+        assertEquals(1, context.putIfAbsent("a", 2))
+        assertEquals(1, context["a"])
+    }
+
     companion object {
         @JvmStatic
         private fun `generator for set rejects Value and Optional`(): Stream<Arguments> {
