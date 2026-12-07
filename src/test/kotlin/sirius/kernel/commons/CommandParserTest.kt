@@ -10,9 +10,12 @@ package sirius.kernel.commons
 
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.NullAndEmptySource
 import org.junit.jupiter.params.provider.ValueSource
+import java.util.stream.Stream
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -108,5 +111,21 @@ class CommandParserTest {
         val args = CommandParser("echo a").args as MutableList<String>
 
         assertFailsWith<UnsupportedOperationException> { args.add("b") }
+    }
+
+    @ParameterizedTest(name = "{0} has the arguments {1}")
+    @MethodSource("generator for arguments following a quoted argument are parsed normally")
+    fun `arguments following a quoted argument are parsed normally`(input: String, expected: List<String>) {
+        assertEquals(expected, CommandParser(input).args)
+    }
+
+    companion object {
+        @JvmStatic
+        private fun `generator for arguments following a quoted argument are parsed normally`(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of("cmd \"a b\" c", listOf("a b", "c")),
+                Arguments.of("cmd \"a\" \"b\"", listOf("a", "b"))
+            )
+        }
     }
 }

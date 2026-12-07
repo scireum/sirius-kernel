@@ -138,6 +138,9 @@ public class CommandParser {
                 current.append(reader.consume().getValue());
             }
         }
+        if (reader.current().is('\"')) {
+            reader.consume();
+        }
 
         return current.toString();
     }
