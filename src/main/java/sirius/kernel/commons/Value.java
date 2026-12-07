@@ -31,6 +31,7 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -668,7 +669,7 @@ public class Value {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private <T> T coerceToUpperCaseEnumConstant(Class<T> targetClazz, T defaultValue) {
         try {
-            return (T) Enum.valueOf((Class<Enum>) targetClazz, asString("").toUpperCase());
+            return (T) Enum.valueOf((Class<Enum>) targetClazz, asString("").toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
             Exceptions.ignore(exception);
             return defaultValue;

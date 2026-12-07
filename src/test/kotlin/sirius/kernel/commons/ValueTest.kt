@@ -963,6 +963,17 @@ class ValueTest {
         assertEquals(expected, Value.of(data).coerce(TimeUnit::class.java, defaultValue))
     }
 
+    @Test
+    fun `coerce upper-cases enum names independently of the default locale`() {
+        val originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+        try {
+            assertEquals(TimeUnit.MINUTES, Value.of("minutes").coerce(TimeUnit::class.java, null))
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
+
     /**
      * Holds the fixed point in time which the date conversion tests revolve around, and the argument sources of the
      * parameterized tests.
