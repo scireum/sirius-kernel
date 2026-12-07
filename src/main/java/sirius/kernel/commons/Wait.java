@@ -24,6 +24,11 @@ public class Wait {
 
     private static final Random rnd = new Random();
 
+    /**
+     * Contains the longest duration which {@link #millis(int)} can wait for.
+     */
+    private static final Duration MAX_DURATION = Duration.ofMillis(Integer.MAX_VALUE);
+
     private Wait() {
     }
 
@@ -49,14 +54,15 @@ public class Wait {
     /**
      * Waits the given amount of time.
      * <p>
-     * If the given value is <tt>null</tt>, the method returns immediately. If an <tt>InterruptedException</tt>
-     * is thrown while waiting, the method will return immediately but ignore the exception.
+     * The duration is respected with millisecond precision. If the given value is <tt>null</tt>, zero or negative,
+     * the method returns immediately. If an <tt>InterruptedException</tt> is thrown while waiting, the method will
+     * return immediately but ignore the exception.
      *
      * @param durationToWait the duration to wait
      */
     public static void duration(@Nullable Duration durationToWait) {
-        if (durationToWait != null) {
-            seconds(durationToWait.getSeconds());
+        if (durationToWait != null && durationToWait.isPositive()) {
+            millis(durationToWait.compareTo(MAX_DURATION) >= 0 ? Integer.MAX_VALUE : (int) durationToWait.toMillis());
         }
     }
 

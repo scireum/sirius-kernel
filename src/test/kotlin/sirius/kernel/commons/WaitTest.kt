@@ -75,6 +75,16 @@ class WaitTest {
         assertTrue(measureMillis(wait) < LONG_WAIT_MILLIS)
     }
 
+    @Test
+    fun `duration waits for durations below a second`() {
+        assertTrue(measureMillis { Wait.duration(Duration.ofMillis(50)) } >= 50)
+    }
+
+    @Test
+    fun `duration returns immediately for negative durations`() {
+        assertTrue(measureMillis { Wait.duration(Duration.ofMillis(-1000)) } < LONG_WAIT_MILLIS)
+    }
+
     /**
      * Executes the given block and returns how many milliseconds it took.
      */
