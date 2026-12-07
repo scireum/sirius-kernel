@@ -9,6 +9,7 @@
 package sirius.kernel.tokenizer;
 
 import java.io.Reader;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -104,7 +105,7 @@ public class Tokenizer extends Lookahead<Token> {
      * Contains all characters which are used to delimit a string, and also a second character which is used to
      * escape characters within this string. '\0' means no escaping.
      */
-    private final Map<Character, Character> stringDelimiters = new IdentityHashMap<>();
+    private final Map<Character, Character> stringDelimiters = new HashMap<>();
 
     /**
      * Creates a new tokenizer for the given input

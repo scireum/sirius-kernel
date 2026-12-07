@@ -682,6 +682,22 @@ class TokenizerTest {
         assertTrue(tokenizer.atEnd())
     }
 
+    @Test
+    fun `non-ASCII characters can be used as string delimiters`() {
+        val tokenizer = tokenizer("«a b« ‹c›‹d‹")
+        tokenizer.addUnescapedStringDelimiter('«')
+        tokenizer.addStringDelimiter('‹', '›')
+
+        val unescaped = tokenizer.consume()
+        assertTrue(unescaped.isString())
+        assertEquals("a b", unescaped.contents)
+
+        val escaped = tokenizer.consume()
+        assertTrue(escaped.isString())
+        assertEquals("c‹d", escaped.contents)
+        assertTrue(tokenizer.problemCollector.isEmpty())
+    }
+
     /**
      * Creates a tokenizer with default settings for the given input.
      */
