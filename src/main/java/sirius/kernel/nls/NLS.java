@@ -1141,7 +1141,7 @@ public class NLS {
         }
         if (ZonedDateTime.class.equals(clazz)) {
             try {
-                return (V) ZonedDateTime.from(MACHINE_DATE_TIME_FORMAT.parse(value));
+                return (V) LocalDateTime.from(MACHINE_DATE_TIME_FORMAT.parse(value)).atZone(ZoneId.systemDefault());
             } catch (DateTimeParseException exception) {
                 throw new IllegalArgumentException(fmtr("NLS.errInvalidDate").set("value", value)
                                                                              .set("format", "yyyy-MM-dd HH:mm:ss")
@@ -1304,7 +1304,7 @@ public class NLS {
         if (ZonedDateTime.class.equals(clazz)) {
             try {
                 AdvancedDateParser parser = new AdvancedDateParser(language, invertMonthAndDay);
-                return (V) ZonedDateTime.from(parser.parse(value).asDateTime());
+                return (V) parser.parse(value).asDateTime().atZone(ZoneId.systemDefault());
             } catch (ParseException exception) {
                 throw new IllegalArgumentException(exception.getMessage(), exception);
             }

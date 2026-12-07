@@ -502,4 +502,20 @@ class NLSTest {
         assertEquals("Armaturen", NLS.valueOrPlaceholder("Armaturen", "de"))
         assertEquals("   ", NLS.valueOrPlaceholder("   ", "de"))
     }
+
+    @Test
+    fun `parseMachineString() yields a ZonedDateTime in the system time zone`() {
+        assertEquals(
+            LocalDateTime.of(2024, 3, 15, 10, 15, 30).atZone(ZoneId.systemDefault()),
+            NLS.parseMachineString(ZonedDateTime::class.java, "2024-03-15 10:15:30")
+        )
+    }
+
+    @Test
+    fun `parseUserString() yields a ZonedDateTime in the system time zone`() {
+        assertEquals(
+            LocalDateTime.of(2024, 3, 15, 10, 15, 30).atZone(ZoneId.systemDefault()),
+            NLS.parseUserString(ZonedDateTime::class.java, "15.03.2024 10:15:30", "de")
+        )
+    }
 }
