@@ -575,6 +575,7 @@ public class Tokenizer extends Lookahead<Token> {
     private Token handleScientificSeparatorInNumber(Token result) {
         if (result.is(Token.TokenType.SCIENTIFIC_DECIMAL)) {
             problemCollector.add(ParseError.error(input.current(), "Unexpected scientific notation separators"));
+            result.addToSource(input.consume());
         } else {
             Token scientificDecimalToken = Token.create(Token.TokenType.SCIENTIFIC_DECIMAL, result);
             scientificDecimalToken.setContent(result.getContents() + scientificNotationSeparator);

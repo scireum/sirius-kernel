@@ -8,12 +8,14 @@
 
 package sirius.kernel.tokenizer
 
+import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.io.Reader
 import java.io.StringReader
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -567,6 +569,19 @@ class TokenizerTest {
             "  1: 1: Unexpected token: '<End Of Input>'. Expected: ')'",
             tokenizer.problemCollector.single().message
         )
+    }
+
+    @Test
+    fun `a second exponent separator is reported as an error and consumed`() {
+        val tokenizer = tokenizer("1e2e3")
+
+        val token = assertTimeoutPreemptively(Duration.ofSeconds(2)) { tokenizer.consume() }
+
+        assertTrue(token.isScientificDecimal())
+        assertEquals("1e23", token.contents)
+        assertEquals("1e2e3", token.source)
+        assertEquals("  1: 4: Unexpected scientific notation separators", tokenizer.problemCollector.single().message)
+        assertTrue(tokenizer.atEnd())
     }
 
     /**
