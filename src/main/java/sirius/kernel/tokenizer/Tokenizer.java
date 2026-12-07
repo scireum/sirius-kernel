@@ -337,9 +337,7 @@ public class Tokenizer extends Lookahead<Token> {
             if (escapeChar != '\0' && input.current().is(escapeChar)) {
                 result.addToSource(input.consume());
                 if (!handleStringEscape(separator, escapeChar, result)) {
-                    problemCollector.add(ParseError.error(input.next(),
-                                                          String.format("Cannot use '%s' as escaped character",
-                                                                        input.next().getStringValue())));
+                    skipInvalidEscape(result);
                 }
             } else {
                 result.addToContent(input.consume());
@@ -354,10 +352,32 @@ public class Tokenizer extends Lookahead<Token> {
     }
 
     /**
+     * Reports and skips the current character, which cannot be escaped.
+     * <p>
+     * Like other invalid input, the character is kept in the source but not added to the content. A line break or
+     * the end of input is left alone, as it ends the string, which is then reported as unterminated.
+     *
+     * @param stringToken the string constant being parsed
+     */
+    private void skipInvalidEscape(Token stringToken) {
+        if (input.current().isNewLine() || input.current().isEndOfInput()) {
+            return;
+        }
+        problemCollector.add(ParseError.error(input.current(),
+                                              String.format("Cannot use '%s' as escaped character",
+                                                            input.current().getStringValue())));
+        stringToken.addToSource(input.consume());
+    }
+
+    /**
      * Evaluates an string escape like \n
      * <p>
      * The escape character is already consumed. Therefore the input points at the character to escape. This method
      * must consume all escaped characters.
+     * <p>
+     * If <tt>false</tt> is returned, nothing must have been consumed: the current character is then reported as
+     * invalid escape and skipped, keeping it in the source but not in the content of the string. A line break or the
+     * end of input is not reported here, as it ends the string, which is then reported as unterminated.
      *
      * @param separator   the delimiter of this string constant
      * @param escapeChar  the escape character used

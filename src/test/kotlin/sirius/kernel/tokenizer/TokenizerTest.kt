@@ -625,6 +625,27 @@ class TokenizerTest {
         assertEquals(""""a\"b"""", token.source)
     }
 
+    @Test
+    fun `an unsupported escaped character is reported at its position and dropped from the content`() {
+        val tokenizer = tokenizer(""""a\xb"""")
+        val token = tokenizer.consume()
+
+        assertEquals("ab", token.contents)
+        assertEquals(""""a\xb"""", token.source)
+        assertEquals("  1: 4: Cannot use 'x' as escaped character", tokenizer.problemCollector.single().message)
+        assertTrue(tokenizer.atEnd())
+    }
+
+    @Test
+    fun `an escape character at the end of the input only reports the unterminated string`() {
+        val tokenizer = tokenizer("\"a\\")
+        val token = tokenizer.consume()
+
+        assertEquals("a", token.contents)
+        assertEquals("\"a\\", token.source)
+        assertEquals("  1: 3: Premature end of string constant", tokenizer.problemCollector.single().message)
+    }
+
     /**
      * Creates a tokenizer with default settings for the given input.
      */
