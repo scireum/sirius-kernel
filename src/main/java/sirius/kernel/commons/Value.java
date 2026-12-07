@@ -1121,7 +1121,7 @@ public class Value {
             return (LocalDateTime) data;
         }
         if (is(LocalTime.class)) {
-            return ((LocalTime) data).atDate(LocalDate.now());
+            return ((LocalTime) data).atDate(LocalDate.now(ZoneId.systemDefault()));
         }
         if (is(ZonedDateTime.class)) {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
@@ -1223,7 +1223,7 @@ public class Value {
             return ((LocalDateTime) data).atZone(ZoneId.systemDefault());
         }
         if (is(LocalTime.class)) {
-            return ((LocalTime) data).atDate(LocalDate.now()).atZone(ZoneId.systemDefault());
+            return ((LocalTime) data).atDate(LocalDate.now(ZoneId.systemDefault())).atZone(ZoneId.systemDefault());
         }
         if (is(ZonedDateTime.class)) {
             return (ZonedDateTime) data;
@@ -1269,7 +1269,9 @@ public class Value {
             return ((LocalDateTime) data).atZone(ZoneId.systemDefault()).toInstant();
         }
         if (is(LocalTime.class)) {
-            return ((LocalTime) data).atDate(LocalDate.now()).atZone(ZoneId.systemDefault()).toInstant();
+            return ((LocalTime) data).atDate(LocalDate.now(ZoneId.systemDefault()))
+                                     .atZone(ZoneId.systemDefault())
+                                     .toInstant();
         }
         if (is(ZonedDateTime.class)) {
             return ((ZonedDateTime) data).toInstant();
