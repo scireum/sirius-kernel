@@ -109,7 +109,8 @@ public class ComparableTuple<F extends Comparable<F>, S> extends Tuple<F, S>
 
     @SuppressWarnings({"unchecked", "java:S2162"})
     @Explain("Equality is deliberately defined by compareTo, i.e. by the first element only. It therefore differs from "
-             + "Tuple.equals in any case, which a getClass() check would not change, and there are no subclasses.")
+             + "Tuple.equals in any case, which a getClass() check would not change, and there are no subclasses. "
+             + "Symmetry with plain tuples is kept by Tuple.equals, which never accepts a ComparableTuple.")
     @Override
     public boolean equals(Object obj) {
         if (obj == null) {

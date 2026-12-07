@@ -122,12 +122,22 @@ public class Tuple<F, S> {
         this.second = second;
     }
 
+    /**
+     * Determines if the given object is a tuple with equal components.
+     * <p>
+     * A {@link ComparableTuple} is never considered equal, as it defines equality by its first component only. Without
+     * this exception, equality between the two would not be symmetric.
+     *
+     * @param obj the object to compare with
+     * @return <tt>true</tt> if the given object is a tuple, but not a <tt>ComparableTuple</tt>, with equal first and
+     * second components, <tt>false</tt> otherwise
+     */
     @Override
     public boolean equals(Object obj) {
         if (obj == null) {
             return false;
         }
-        if (!(obj instanceof Tuple<?, ?> other)) {
+        if (!(obj instanceof Tuple<?, ?> other) || obj instanceof ComparableTuple<?, ?>) {
             return false;
         }
 

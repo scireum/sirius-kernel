@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import java.util.stream.Stream
 import kotlin.math.sign
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /**
  * Tests the [ComparableTuple] class.
@@ -120,6 +121,14 @@ class ComparableTupleTest {
         val tuples = ComparableTuple.fromComparableMap(map)
         assertEquals(expectedFirsts, Tuple.firsts(tuples))
         assertEquals(expectedSeconds, Tuple.seconds(tuples))
+    }
+
+    @Test
+    fun `equals between a Tuple and a ComparableTuple is symmetric`() {
+        val tuple = Tuple.create("A", 1)
+        val comparableTuple = ComparableTuple.create("A", 1)
+        assertFalse(comparableTuple.equals(tuple))
+        assertFalse(tuple.equals(comparableTuple))
     }
 
     companion object {
