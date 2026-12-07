@@ -1027,12 +1027,12 @@ class ValueTest {
 
         @JvmStatic
         private fun `generator for asZonedDateTime converts instants and legacy date types using the system time zone`(): List<Arguments> {
-            return legacyTemporalValues().filter { it !is Long }.toTypeNamedArguments()
+            return legacyTemporalValues().toTypeNamedArguments()
         }
 
         @JvmStatic
         private fun `generator for asInstant converts legacy date types to the same point in time`(): List<Arguments> {
-            return legacyTemporalValues().filter { it !is Long }.toTypeNamedArguments()
+            return legacyTemporalValues().toTypeNamedArguments()
         }
 
         @JvmStatic

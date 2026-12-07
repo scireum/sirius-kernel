@@ -1273,6 +1273,9 @@ public class Value {
         if (is(Timestamp.class)) {
             return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()).atZone(ZoneId.systemDefault());
         }
+        if (is(long.class) || is(Long.class)) {
+            return Instant.ofEpochMilli((long) data).atZone(ZoneId.systemDefault());
+        }
         return defaultValue;
     }
 
@@ -1320,6 +1323,9 @@ public class Value {
         }
         if (is(Timestamp.class)) {
             return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime());
+        }
+        if (is(long.class) || is(Long.class)) {
+            return Instant.ofEpochMilli((long) data);
         }
         return defaultValue;
     }
