@@ -698,6 +698,14 @@ class TokenizerTest {
         assertTrue(tokenizer.problemCollector.isEmpty())
     }
 
+    @Test
+    fun `the source keeps the exponent separator as written`() {
+        val token = tokenize("3E-5").single()
+
+        assertEquals("3e-5", token.contents)
+        assertEquals("3E-5", token.source)
+    }
+
     /**
      * Creates a tokenizer with default settings for the given input.
      */

@@ -605,9 +605,9 @@ public class Tokenizer extends Lookahead<Token> {
         } else {
             Token scientificDecimalToken = Token.create(Token.TokenType.SCIENTIFIC_DECIMAL, result);
             scientificDecimalToken.setContent(result.getContents() + scientificNotationSeparator);
-            scientificDecimalToken.setSource(result.getSource() + scientificNotationSeparator);
+            scientificDecimalToken.setSource(result.getSource());
             result = scientificDecimalToken;
-            input.consume();
+            result.addToSource(input.consume());
             if (input.current().is('+') || input.current().is('-')) {
                 result.addToContent(input.consume());
             }
