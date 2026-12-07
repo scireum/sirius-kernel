@@ -8,11 +8,22 @@
 
 package sirius.kernel.commons
 
+import org.junit.jupiter.api.Named
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import sirius.kernel.nls.NLS
 import java.math.BigDecimal
+import java.sql.Timestamp
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.util.Calendar
+import java.util.Date
 import java.util.Optional
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -292,5 +303,108 @@ class ValueTest {
         assertTrue(Value.of(BigDecimal.ZERO).ignore("0").isFilled)
         assertTrue(Value.of(BigDecimal.valueOf(0)).ignore(BigDecimal.ZERO).isEmptyString)
         assertTrue(Value.of(BigDecimal.valueOf(1)).ignore(BigDecimal.ZERO).isFilled)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for asLocalDate converts instants and legacy date types using the system time zone")
+    fun `asLocalDate converts instants and legacy date types using the system time zone`(value: Any) {
+        assertEquals(INSTANT.atZone(ZoneId.systemDefault()).toLocalDate(), Value.of(value).asLocalDate(null))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for asLocalDateTime converts instants and legacy date types using the system time zone")
+    fun `asLocalDateTime converts instants and legacy date types using the system time zone`(value: Any) {
+        assertEquals(LocalDateTime.ofInstant(INSTANT, ZoneId.systemDefault()), Value.of(value).asLocalDateTime(null))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for asLocalTime converts instants and legacy date types using the system time zone")
+    fun `asLocalTime converts instants and legacy date types using the system time zone`(value: Any) {
+        assertEquals(LocalTime.ofInstant(INSTANT, ZoneId.systemDefault()), Value.of(value).asLocalTime(null))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for asZonedDateTime converts instants and legacy date types using the system time zone")
+    fun `asZonedDateTime converts instants and legacy date types using the system time zone`(value: Any) {
+        assertEquals(INSTANT.atZone(ZoneId.systemDefault()), Value.of(value).asZonedDateTime(null))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for asInstant converts legacy date types to the same point in time")
+    fun `asInstant converts legacy date types to the same point in time`(value: Any) {
+        assertEquals(INSTANT, Value.of(value).asInstant(null))
+    }
+
+    @Test
+    fun `local and zoned date times convert into each other using the system time zone`() {
+        val zoned = INSTANT.atZone(ZoneId.systemDefault())
+        val local = zoned.toLocalDateTime()
+
+        assertEquals(zoned, Value.of(local).asZonedDateTime(null))
+        assertEquals(local, Value.of(zoned).asLocalDateTime(null))
+        assertEquals(local.toLocalDate(), Value.of(zoned).asLocalDate(null))
+        assertEquals(local.toLocalTime(), Value.of(zoned).asLocalTime(null))
+        assertEquals(INSTANT, Value.of(local).asInstant(null))
+    }
+
+    /**
+     * Holds the fixed point in time which the date conversion tests revolve around, and the argument sources of the
+     * parameterized tests.
+     */
+    companion object {
+        /**
+         * A fixed point in time with a millisecond fraction, so that lost precision would be detected.
+         */
+        private val INSTANT: Instant = Instant.parse("2024-03-15T10:15:30.123Z")
+
+        @JvmStatic
+        private fun `generator for asLocalDate converts instants and legacy date types using the system time zone`(): List<Arguments> {
+            return legacyTemporalValues().toTypeNamedArguments()
+        }
+
+        @JvmStatic
+        private fun `generator for asLocalDateTime converts instants and legacy date types using the system time zone`(): List<Arguments> {
+            return legacyTemporalValues().toTypeNamedArguments()
+        }
+
+        @JvmStatic
+        private fun `generator for asLocalTime converts instants and legacy date types using the system time zone`(): List<Arguments> {
+            return legacyTemporalValues().toTypeNamedArguments()
+        }
+
+        @JvmStatic
+        private fun `generator for asZonedDateTime converts instants and legacy date types using the system time zone`(): List<Arguments> {
+            return legacyTemporalValues().filter { it !is Long }.toTypeNamedArguments()
+        }
+
+        @JvmStatic
+        private fun `generator for asInstant converts legacy date types to the same point in time`(): List<Arguments> {
+            return legacyTemporalValues().filter { it !is Long }.toTypeNamedArguments()
+        }
+
+        /**
+         * Provides the same point in time ([INSTANT]) in all non-java.time representations which the date
+         * conversions of [Value] accept.
+         */
+        private fun legacyTemporalValues(): List<Any> {
+            val calendar = Calendar.getInstance()
+            calendar.timeInMillis = INSTANT.toEpochMilli()
+            return listOf(
+                INSTANT,
+                Date.from(INSTANT),
+                calendar,
+                java.sql.Date(INSTANT.toEpochMilli()),
+                Timestamp.from(INSTANT),
+                INSTANT.toEpochMilli()
+            )
+        }
+
+        /**
+         * Wraps each value into test arguments which are named after the fully qualified name of its type, so that
+         * types sharing a simple name (like java.util.Date and java.sql.Date) remain distinguishable.
+         */
+        private fun List<Any>.toTypeNamedArguments(): List<Arguments> {
+            return map { Arguments.of(Named.of(it.javaClass.name, it)) }
+        }
     }
 }
