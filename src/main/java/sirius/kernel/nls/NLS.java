@@ -17,8 +17,10 @@ import sirius.kernel.commons.Amount;
 import sirius.kernel.commons.Explain;
 import sirius.kernel.commons.NumberFormat;
 import sirius.kernel.commons.Strings;
+import sirius.kernel.commons.TimeProvider;
 import sirius.kernel.commons.Value;
 import sirius.kernel.di.Injector;
+import sirius.kernel.di.std.Part;
 import sirius.kernel.health.Exceptions;
 import sirius.kernel.timer.Timers;
 
@@ -31,6 +33,7 @@ import java.net.URL;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -80,6 +83,9 @@ public class NLS {
     private static final Babelfish blubb = new Babelfish();
 
     private static String defaultLanguage;
+
+    @Part
+    private static TimeProvider timeProvider;
 
     private static final DateTimeFormatter MACHINE_DATE_TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH);
@@ -963,23 +969,40 @@ public class NLS {
             return "";
         }
 
+        LocalDateTime now = now();
         if (ChronoUnit.HOURS.isSupportedBy(date)) {
-            return formatSpokenDateWithTime(date);
+            return formatSpokenDateWithTime(date, now);
         } else {
-            return formatSpokenDate(date);
+            return formatSpokenDate(date, now.toLocalDate());
         }
     }
 
-    private static String formatSpokenDate(Temporal date) {
+    /**
+     * Determines the current date and time which {@link #toSpokenDate(Temporal)} compares against.
+     * <p>
+     * Uses the {@link TimeProvider} so that tests can supply a fixed clock. As this class may be used before the
+     * framework has injected all parts, it falls back to the system clock in this case. Unless a test configures
+     * otherwise, both use the system default time zone (for the provider: as it was when its clock was created).
+     *
+     * @return the current date and time
+     */
+    private static LocalDateTime now() {
+        if (timeProvider != null) {
+            return timeProvider.localDateTimeNow();
+        }
+        return LocalDateTime.now(Clock.systemDefaultZone());
+    }
+
+    private static String formatSpokenDate(Temporal date, LocalDate today) {
         // Check if we have a date which is not "today"....
         LocalDate givenDate = LocalDate.from(date);
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate tomorrow = today.plusDays(1);
         if (tomorrow.equals(givenDate)) {
             // Handle tomorrow
             return NLS.get("NLS.tomorrow");
         }
 
-        LocalDate yesterday = LocalDate.now().minusDays(1);
+        LocalDate yesterday = today.minusDays(1);
         if (yesterday.equals(givenDate)) {
             // Handle yesterday
             return NLS.get("NLS.yesterday");
@@ -993,14 +1016,14 @@ public class NLS {
         }
     }
 
-    private static String formatSpokenDateWithTime(Temporal date) {
+    private static String formatSpokenDateWithTime(Temporal date, LocalDateTime now) {
         // We have a time, perform some nice formatting...
         LocalDateTime givenDateTime = LocalDateTime.from(date);
-        if (givenDateTime.isAfter(LocalDateTime.now())) {
-            return formatSpokenFutureDateWithTime(date, givenDateTime);
+        if (givenDateTime.isAfter(now)) {
+            return formatSpokenFutureDateWithTime(date, givenDateTime, now);
         }
-        if (givenDateTime.isAfter(LocalDateTime.now().minusHours(12))) {
-            return formatSpokenRecentDateWithTime(givenDateTime);
+        if (givenDateTime.isAfter(now.minusHours(12))) {
+            return formatSpokenRecentDateWithTime(givenDateTime, now);
         }
 
         if (!ChronoField.DAY_OF_MONTH.isSupportedBy(date)) {
@@ -1008,40 +1031,38 @@ public class NLS {
             return getTimeFormat(getCurrentLanguage()).format(date);
         }
 
-        return formatSpokenDate(date);
+        return formatSpokenDate(date, now.toLocalDate());
     }
 
-    private static String formatSpokenFutureDateWithTime(Temporal date, LocalDateTime givenDateTime) {
-        if (givenDateTime.isBefore(LocalDateTime.now().plusHours(1))) {
+    private static String formatSpokenFutureDateWithTime(Temporal date,
+                                                         LocalDateTime givenDateTime,
+                                                         LocalDateTime now) {
+        if (givenDateTime.isBefore(now.plusHours(1))) {
             return NLS.get("NLS.nextHour");
         }
-        if (givenDateTime.isBefore(LocalDateTime.now().plusHours(4))) {
-            return NLS.fmtr("NLS.inNHours")
-                      .set("hours", Duration.between(LocalDateTime.now(), givenDateTime).toHours())
-                      .format();
+        if (givenDateTime.isBefore(now.plusHours(4))) {
+            return NLS.fmtr("NLS.inNHours").set("hours", Duration.between(now, givenDateTime).toHours()).format();
         }
-        if (ChronoField.DAY_OF_MONTH.isSupportedBy(date) && !LocalDate.now().equals(LocalDate.from(date))) {
-            return formatSpokenDate(date);
+        if (ChronoField.DAY_OF_MONTH.isSupportedBy(date) && !now.toLocalDate().equals(LocalDate.from(date))) {
+            return formatSpokenDate(date, now.toLocalDate());
         }
 
         return getTimeFormat(getCurrentLanguage()).format(date);
     }
 
-    private static String formatSpokenRecentDateWithTime(LocalDateTime givenDateTime) {
-        if (givenDateTime.isAfter(LocalDateTime.now().minusMinutes(30))) {
+    private static String formatSpokenRecentDateWithTime(LocalDateTime givenDateTime, LocalDateTime now) {
+        if (givenDateTime.isAfter(now.minusMinutes(30))) {
             return NLS.get("NLS.someMinutesAgo");
         }
-        if (givenDateTime.isAfter(LocalDateTime.now().minusMinutes(59))) {
+        if (givenDateTime.isAfter(now.minusMinutes(59))) {
             return NLS.fmtr("NLS.nMinutesAgo")
-                      .set("minutes", Duration.between(givenDateTime, LocalDateTime.now()).toMinutes())
+                      .set("minutes", Duration.between(givenDateTime, now).toMinutes())
                       .format();
         }
-        if (givenDateTime.isAfter(LocalDateTime.now().minusHours(2))) {
+        if (givenDateTime.isAfter(now.minusHours(2))) {
             return NLS.get("NLS.oneHourAgo");
         }
-        return NLS.fmtr("NLS.nHoursAgo")
-                  .set("hours", Duration.between(givenDateTime, LocalDateTime.now()).toHours())
-                  .format();
+        return NLS.fmtr("NLS.nHoursAgo").set("hours", Duration.between(givenDateTime, now).toHours()).format();
     }
 
     /**

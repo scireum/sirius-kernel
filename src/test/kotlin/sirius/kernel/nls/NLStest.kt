@@ -18,6 +18,8 @@ import org.junit.jupiter.params.provider.MethodSource
 import sirius.kernel.SiriusExtension
 import sirius.kernel.async.CallContext
 import sirius.kernel.commons.Amount
+import sirius.kernel.commons.TimeProvider
+import sirius.kernel.di.std.Part
 import java.math.BigDecimal
 import java.time.*
 import java.util.stream.Stream
@@ -31,6 +33,10 @@ import kotlin.test.assertEquals
 class NLSTest {
 
     companion object {
+        @Part
+        @JvmStatic
+        private lateinit var timeProvider: TimeProvider
+
         @JvmStatic
         private fun `generator for parseUserString fails when expected`(): Stream<Arguments?>? {
             return Stream.of(
@@ -517,5 +523,60 @@ class NLSTest {
             LocalDateTime.of(2024, 3, 15, 10, 15, 30).atZone(ZoneId.systemDefault()),
             NLS.parseUserString(ZonedDateTime::class.java, "15.03.2024 10:15:30", "de")
         )
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        2024-03-15T12:00 | vor wenigen Minuten
+        2024-03-15T11:31 | vor wenigen Minuten
+        2024-03-15T11:20 | vor 40 Minuten
+        2024-03-15T10:30 | vor einer Stunde
+        2024-03-15T08:00 | vor 4 Stunden
+        2024-03-14T20:00 | gestern
+        2024-03-01T08:00 | 01.03.2024
+        2024-03-15T12:30 | in der nächsten Stunde
+        2024-03-15T15:00 | in 3 Stunden
+        2024-03-15T20:00 | 20:00
+        2024-03-16T18:00 | morgen"""
+    )
+    fun `toSpokenDate() describes date times relative to the current time`(dateTime: LocalDateTime, expected: String) {
+        withClockAt(LocalDateTime.of(2024, 3, 15, 12, 0)) {
+            assertEquals(expected, NLS.toSpokenDate(dateTime))
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        2024-03-15 | heute
+        2024-03-14 | gestern
+        2024-03-16 | morgen
+        2024-03-20 | 20.03.2024"""
+    )
+    fun `toSpokenDate() describes dates relative to the current day`(date: LocalDate, expected: String) {
+        withClockAt(LocalDateTime.of(2024, 3, 15, 0, 10)) {
+            assertEquals(expected, NLS.toSpokenDate(date))
+        }
+    }
+
+    @Test
+    fun `toSpokenDate() describes a date time shortly before midnight relative to the current time`() {
+        withClockAt(LocalDateTime.of(2024, 3, 15, 0, 10)) {
+            assertEquals("vor wenigen Minuten", NLS.toSpokenDate(LocalDateTime.of(2024, 3, 14, 23, 50)))
+        }
+    }
+
+    /**
+     * Runs the given block while the [TimeProvider] reports the given local date and time as "now".
+     */
+    private fun withClockAt(now: LocalDateTime, block: () -> Unit) {
+        val zone = ZoneId.systemDefault()
+        timeProvider.setClock(Clock.fixed(now.atZone(zone).toInstant(), zone))
+        try {
+            block()
+        } finally {
+            timeProvider.setClock(Clock.systemDefaultZone())
+        }
     }
 }
