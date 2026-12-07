@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import java.io.Reader
 import java.io.StringReader
 import java.time.Duration
+import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -582,6 +583,25 @@ class TokenizerTest {
         assertEquals("1e2e3", token.source)
         assertEquals("  1: 4: Unexpected scientific notation separators", tokenizer.problemCollector.single().message)
         assertTrue(tokenizer.atEnd())
+    }
+
+    @ParameterizedTest(name = "\"{0}\" is the keyword \"{1}\"")
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        IF     | if
+        insert | INSERT"""
+    )
+    fun `case-insensitive keywords do not depend on the default locale`(input: String, keyword: String) {
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val tokenizer = tokenizer(input)
+            tokenizer.addKeyword(keyword)
+
+            assertTrue(tokenizer.consume().isKeyword(keyword))
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
     }
 
     /**

@@ -12,6 +12,7 @@ import java.io.Reader;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -428,7 +429,7 @@ public class Tokenizer extends Lookahead<Token> {
     protected Token handleKeywords(Token idToken) {
         String keyword = keywords.get(keywordsCaseSensitive ?
                                       idToken.getContents().intern() :
-                                      idToken.getContents().toLowerCase().intern());
+                                      idToken.getContents().toLowerCase(Locale.ROOT).intern());
         if (keyword != null) {
             Token keywordToken = Token.create(Token.TokenType.KEYWORD, idToken);
             keywordToken.setTrigger(keyword);
@@ -622,7 +623,7 @@ public class Tokenizer extends Lookahead<Token> {
      * @param keyword the keyword to be added to the list of known keywords.
      */
     public void addKeyword(String keyword) {
-        keywords.put(keywordsCaseSensitive ? keyword.intern() : keyword.toLowerCase().intern(), keyword);
+        keywords.put(keywordsCaseSensitive ? keyword.intern() : keyword.toLowerCase(Locale.ROOT).intern(), keyword);
     }
 
     /**
