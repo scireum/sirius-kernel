@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import java.util.stream.Collectors
 import java.util.stream.Stream
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -133,6 +134,30 @@ class TupleTest {
     @Test
     fun `valueOf converts a map entry`() {
         assertEquals(Tuple.create("A", 1), Tuple.valueOf(mapOf("A" to 1).entries.first()))
+    }
+
+    @Test
+    fun `toMap collector applies the merger to key collisions in a sequential stream`() {
+        val map = Stream.of(Tuple.create("A", 1), Tuple.create("B", 2), Tuple.create("A", 3))
+            .collect(Tuple.toMap<String, Int>({ HashMap() }, Integer::sum))
+        assertEquals(mapOf("A" to 4, "B" to 2), map)
+    }
+
+    @Test
+    fun `toMap collector combiner applies the merger only to keys present in both maps`() {
+        val collector = Tuple.toMap<String, Int>({ HashMap() }, Integer::sum)
+        val left: MutableMap<String, Int> = hashMapOf("A" to 1, "B" to 2)
+        val right: MutableMap<String, Int> = hashMapOf("B" to 3, "C" to 4)
+        assertEquals(mapOf("A" to 1, "B" to 5, "C" to 4), collector.combiner().apply(left, right))
+    }
+
+    @Test
+    fun `toMap collector keeps null values`() {
+        val map = Stream.of(Tuple.create<String, Int>("A", null), Tuple.create<String, Int>("B", 1))
+            .collect(Tuple.toMap<String, Int> { HashMap() })
+        assertTrue(map.containsKey("A"))
+        assertNull(map["A"])
+        assertEquals(1, map["B"])
     }
 
     companion object {

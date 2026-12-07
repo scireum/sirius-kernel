@@ -220,7 +220,8 @@ public class Tuple<F, S> {
      * stream of tuples into a map where a later key value pair will overwrite earlier ones.
      *
      * @param supplier factory for generating the result map
-     * @param merger   used to decide which value to keep on a key collision
+     * @param merger   used to decide which value to keep on a key collision. It receives the earlier value first and
+     *                 the later value second
      * @param <K>      key type of the tuples being processed
      * @param <V>      value type of the tuples being processed
      * @return a <tt>Collector</tt> which transforms a stream of tuples into a map
@@ -228,10 +229,28 @@ public class Tuple<F, S> {
      */
     public static <K, V> Collector<Tuple<K, V>, Map<K, V>, Map<K, V>> toMap(Supplier<Map<K, V>> supplier,
                                                                             BinaryOperator<V> merger) {
-        return Collector.of(supplier, (map, tuple) -> map.put(tuple.getFirst(), tuple.getSecond()), (a, b) -> {
-            b.forEach((key1, value) -> a.compute(key1, (key, valueOfA) -> merger.apply(valueOfA, value)));
-            return a;
-        }, Function.identity(), Collector.Characteristics.IDENTITY_FINISH);
+        return Collector.of(supplier,
+                            (map, tuple) -> putOrMerge(map, tuple.getFirst(), tuple.getSecond(), merger),
+                            (a, b) -> {
+                                b.forEach((key, value) -> putOrMerge(a, key, value, merger));
+                                return a;
+                            },
+                            Function.identity(),
+                            Collector.Characteristics.IDENTITY_FINISH);
+    }
+
+    /**
+     * Puts the given value into the map or, if the key is already present, the result of the merger.
+     * <p>
+     * Unlike {@link Map#merge(Object, Object, java.util.function.BiFunction)}, this accepts <tt>null</tt> values and
+     * never removes a key.
+     */
+    private static <K, V> void putOrMerge(Map<K, V> map, K key, V value, BinaryOperator<V> merger) {
+        if (map.containsKey(key)) {
+            map.put(key, merger.apply(map.get(key), value));
+        } else {
+            map.put(key, value);
+        }
     }
 
     /**
