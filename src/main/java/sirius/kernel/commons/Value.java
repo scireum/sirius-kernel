@@ -571,24 +571,37 @@ public class Value {
             if (data instanceof Double) {
                 return (T) (Integer) ((Long) Math.round((Double) data)).intValue();
             }
-            return (T) getInteger();
+            return orDefault((T) getInteger(), defaultValue);
         }
         if (Long.class.equals(targetClazz) || long.class.equals(targetClazz)) {
             if (data instanceof Double) {
                 return (T) (Long) Math.round((Double) data);
             }
-            return (T) getLong();
+            return orDefault((T) getLong(), defaultValue);
         }
         if (String.class.equals(targetClazz)) {
             return (T) NLS.toMachineString(data);
         }
         if (BigDecimal.class.equals(targetClazz)) {
-            return (T) getBigDecimal();
+            return orDefault((T) getBigDecimal(), defaultValue);
         }
         if (Amount.class.equals(targetClazz)) {
-            return (T) getAmount();
+            BigDecimal amount = getBigDecimal();
+            return amount == null ? defaultValue : (T) Amount.of(amount);
         }
         return continueCoerceWithDateTypes(targetClazz, defaultValue);
+    }
+
+    /**
+     * Returns the given converted value or, if no conversion was possible, the given default value.
+     *
+     * @param converted    the result of a conversion which is <tt>null</tt> if the conversion failed
+     * @param defaultValue the value to fall back to
+     * @param <T>          the type of the values
+     * @return <tt>converted</tt> if it is non-null, <tt>defaultValue</tt> otherwise
+     */
+    private static <T> T orDefault(@Nullable T converted, T defaultValue) {
+        return converted != null ? converted : defaultValue;
     }
 
     @SuppressWarnings("unchecked")

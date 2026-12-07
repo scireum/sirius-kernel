@@ -938,6 +938,16 @@ class ValueTest {
         }
     }
 
+    @ParameterizedTest(name = "\"{0}\" as {1} with default {2}")
+    @MethodSource("generator for coerce returns the default for numeric targets if the value cannot be converted")
+    fun `coerce returns the default for numeric targets if the value cannot be converted`(
+        data: String,
+        type: Class<Any>,
+        defaultValue: Any?
+    ) {
+        assertSame(defaultValue, Value.of(data).coerce(type, defaultValue))
+    }
+
     /**
      * Holds the fixed point in time which the date conversion tests revolve around, and the argument sources of the
      * parameterized tests.
@@ -1195,6 +1205,21 @@ class ValueTest {
                 Arguments.of(INSTANT.toEpochMilli(), null, INSTANT),
                 Arguments.of("x", Instant.EPOCH, Instant.EPOCH),
                 Arguments.of(null, Instant.EPOCH, Instant.EPOCH)
+            )
+        }
+
+        @JvmStatic
+        private fun `generator for coerce returns the default for numeric targets if the value cannot be converted`(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of("abc", Int::class.javaObjectType, 5),
+                Arguments.of("abc", Int::class.java, 5),
+                Arguments.of("abc", Long::class.javaObjectType, 7L),
+                Arguments.of("abc", Long::class.java, 7L),
+                Arguments.of("abc", BigDecimal::class.java, BigDecimal.ONE),
+                Arguments.of("abc", Amount::class.java, Amount.ONE),
+                Arguments.of("", Int::class.javaObjectType, 5),
+                Arguments.of("abc", Int::class.javaObjectType, null),
+                Arguments.of("abc", Amount::class.java, null)
             )
         }
 
