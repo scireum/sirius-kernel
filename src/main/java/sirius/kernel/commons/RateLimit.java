@@ -17,6 +17,11 @@ import java.util.concurrent.TimeUnit;
  * This method {@link #check()} can be called frequently. It will however only return <tt>true</tt> after a certain
  * amount of time has elapsed or after a number of calls where made. The mode depends on how the object was created.
  * <p>
+ * Note that a new rate limit does <b>not</b> permit a call right away: a call based limit first returns
+ * <tt>true</tt> on the n-th call and a time based limit only once the first full interval has elapsed since its
+ * creation. This is intentional: e.g. when reporting the progress of a loop, the first report is only made once the
+ * loop has been running for a while.
+ * <p>
  * As an example, this can be used in an inner loop if one wants to print out the current status every once in a while.
  * Since writing to System.out is comparatively slow, it's a good idea to apply a rate limit:
  * <pre>
@@ -74,8 +79,11 @@ public class RateLimit {
     /**
      * Creates a new time based rate limit.
      * <p>
-     * Calling {@link #check()} on will only return <tt>true</tt> every after the given amount of time has be passed
-     * since the last time it returned <tt>true</tt>. Returns <tt>false</tt> otherwise.
+     * Calling {@link #check()} will only return <tt>true</tt> once the given amount of time has passed since the
+     * last time it returned <tt>true</tt>. Returns <tt>false</tt> otherwise.
+     * <p>
+     * Note that the first interval starts when the limit is created, therefore {@link #check()} returns
+     * <tt>false</tt> until the given amount of time has passed for the first time.
      *
      * @param interval the amount of time after a call to {@link #check()} returns <tt>true</tt> again
      * @param unit     the unit for amount
@@ -88,8 +96,11 @@ public class RateLimit {
     /**
      * Creates a new time based rate limit which permits up to N calls per interval.
      * <p>
-     * Calling {@link #check()} on will only return <tt>true</tt> N times in every given interval,
+     * Calling {@link #check()} will only return <tt>true</tt> N times in every given interval,
      * <tt>false</tt> otherwise.
+     * <p>
+     * Note that the first interval starts when the limit is created, but grants no permits. Therefore
+     * {@link #check()} returns <tt>false</tt> until the given amount of time has passed for the first time.
      *
      * @param interval           the amount of time after a call to {@link #check()} returns <tt>true</tt> again
      * @param unit               the unit for amount
@@ -103,7 +114,7 @@ public class RateLimit {
     /**
      * Checks whether the rate limit constraints permit another call or not.
      *
-     * @return <tt>true</tt> if the call or time based rate limiting permit another call, fl<tt>false</tt> otherwise
+     * @return <tt>true</tt> if the call or time based rate limiting permit another call, <tt>false</tt> otherwise
      */
     public synchronized boolean check() {
         if (mode == Mode.CALL_BASED) {
