@@ -124,11 +124,11 @@ public class SystemMetricProvider implements MetricProvider {
             }
 
             long gcUtilization = 100 * (collectionTimeMillis - lastGCTime) / wallClockTimeMillis;
-            collector.differentialMetric("jvm_gc_utilization",
-                                         "jvm-gc-utilization",
-                                         "GC Utilization",
-                                         gcUtilization,
-                                         Metric.UNIT_PERCENT);
+            collector.metric("jvm_gc_utilization",
+                             "jvm-gc-utilization",
+                             "GC Utilization",
+                             gcUtilization,
+                             Metric.UNIT_PERCENT);
         }
 
         lastGCTime = collectionTimeMillis;

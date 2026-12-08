@@ -49,12 +49,28 @@ class SystemMetricProviderTest {
 
         val sameMillisecond = RecordingCollector()
         provider.reportGCUtilization(sameMillisecond, 150, 10_000)
-        assertFalse(sameMillisecond.differentialMetrics.containsKey(GC_UTILIZATION))
+        assertFalse(sameMillisecond.metrics.containsKey(GC_UTILIZATION))
 
         // The skipped call must not move the last measurement: 100 ms of GC within 1000 ms are 10%...
         val oneSecondLater = RecordingCollector()
         provider.reportGCUtilization(oneSecondLater, 200, 11_000)
-        assertEquals(10.0, oneSecondLater.differentialMetrics[GC_UTILIZATION])
+        assertEquals(10.0, oneSecondLater.metrics[GC_UTILIZATION])
+    }
+
+    @Test
+    fun `the GC utilization is reported as share of each interval rather than as its change`() {
+        val provider = SystemMetricProvider()
+        provider.reportGCUtilization(RecordingCollector(), 100, 10_000)
+
+        val firstInterval = RecordingCollector()
+        provider.reportGCUtilization(firstInterval, 200, 11_000)
+        assertEquals(10.0, firstInterval.metrics[GC_UTILIZATION])
+
+        // A constant utilization must keep being reported as such instead of dropping to zero...
+        val secondInterval = RecordingCollector()
+        provider.reportGCUtilization(secondInterval, 300, 12_000)
+        assertEquals(10.0, secondInterval.metrics[GC_UTILIZATION])
+        assertFalse(secondInterval.differentialMetrics.containsKey(GC_UTILIZATION))
     }
 
     /**
