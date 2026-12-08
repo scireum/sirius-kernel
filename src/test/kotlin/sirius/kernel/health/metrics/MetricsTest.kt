@@ -85,6 +85,17 @@ class MetricsTest {
         assertEquals(1, metrics.submissions.get())
     }
 
+    @Test
+    fun `an exception of a provider does not keep the other providers from being collected`() {
+        val metrics = Metrics()
+        val counting = CountingProvider()
+
+        metrics.collectMetrics(listOf(MetricProvider { throw IllegalStateException("provider failed") }, counting))
+
+        assertEquals(1, counting.calls.get())
+        assertEquals(listOf(CountingProvider.CODE), metrics.metrics.map { it.code })
+    }
+
     /**
      * Signals an unexpected failure of a provider which is not an [Exception] and thus not handled per provider.
      */
