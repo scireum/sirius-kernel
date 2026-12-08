@@ -9,6 +9,10 @@
 package sirius.kernel.async
 
 import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -48,5 +52,38 @@ class CombinedFutureTest {
         combinedFuture.add(future)
         future.fail(IllegalStateException("ThisIsExpected"))
         assertTrue { combinedFuture.asFuture().isCompleted }
+    }
+
+    @Test
+    fun `asFuture is completed even if the last promise completes simultaneously`() {
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val deadline = System.nanoTime() + Duration.ofMillis(500).toNanos()
+            var iterations = 0
+            while (System.nanoTime() < deadline) {
+                val combinedFuture = CombinedFuture()
+                val promise = Future()
+                combinedFuture.add(promise)
+
+                val ready = CountDownLatch(1)
+                val start = AtomicBoolean()
+                val completion = executor.submit {
+                    ready.countDown()
+                    while (!start.get()) {
+                        Thread.onSpinWait()
+                    }
+                    promise.success()
+                }
+                ready.await()
+                start.set(true)
+                val future = combinedFuture.asFuture()
+                completion.get()
+
+                assertTrue(future.isCompleted, "The combined future was never completed in iteration $iterations")
+                iterations++
+            }
+        } finally {
+            executor.shutdownNow()
+        }
     }
 }
