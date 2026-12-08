@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Collects and stores metrics for various parts of the system.
@@ -54,13 +55,18 @@ public class Metrics implements EveryMinute {
      */
     private final Map<String, Double> differentials = new HashMap<>();
 
+    /**
+     * Signals that a collection is running, as {@link #runTimer()} only starts them in the background.
+     */
+    private final AtomicBoolean collecting = new AtomicBoolean();
+
     @Part
     private Tasks tasks;
 
     /**
      * Contains all collected metrics
      */
-    private List<Metric> metricsList = new ArrayList<>();
+    private volatile List<Metric> metricsList = new ArrayList<>();
 
     /**
      * Internal structure to combine the three limits available for each metric: gray, warning (yellow), error (red).
@@ -148,17 +154,48 @@ public class Metrics implements EveryMinute {
 
     @Override
     public synchronized void runTimer() throws Exception {
-        tasks.defaultExecutor().start(this::collectMetrics);
+        // Don't even submit a task while a collection is running. The flag is only claimed by the task itself, so
+        // that a rejected or dropped task cannot leave it set and stop all further collections...
+        if (!collecting.get()) {
+            submitCollection();
+        }
     }
 
-    private void collectMetrics() {
-        final DataCollector<Metric> collector = DataCollector.create();
-        for (MetricProvider provider : providers) {
-            collectMetrics(collector, provider);
+    /**
+     * Starts a collection of all registered providers in the background.
+     * <p>
+     * This is only separated from {@link #runTimer()} so that tests can observe whether a collection is submitted.
+     */
+    void submitCollection() {
+        tasks.defaultExecutor().start(() -> collectMetrics(providers));
+    }
+
+    /**
+     * Collects the metrics of the given providers and makes them available via {@link #getMetrics()}.
+     * <p>
+     * Runs at most one collection at a time: the differential values and the limits are kept in plain maps, and the
+     * providers keep state between two calls, e.g. the last GC measurement of the SystemMetricProvider. A collection
+     * which is started while another one is still running is skipped rather than queued, so that slow providers
+     * cannot pile up waiting collections on the shared executor.
+     *
+     * @param providersToCollect the providers to collect the metrics from
+     */
+    void collectMetrics(Collection<MetricProvider> providersToCollect) {
+        if (!collecting.compareAndSet(false, true)) {
+            return;
         }
-        List<Metric> newMetricsList = collector.getData();
-        Collections.sort(newMetricsList);
-        metricsList = newMetricsList;
+
+        try {
+            final DataCollector<Metric> collector = DataCollector.create();
+            for (MetricProvider provider : providersToCollect) {
+                collectMetrics(collector, provider);
+            }
+            List<Metric> newMetricsList = collector.getData();
+            Collections.sort(newMetricsList);
+            metricsList = newMetricsList;
+        } finally {
+            collecting.set(false);
+        }
     }
 
     private void collectMetrics(DataCollector<Metric> collector, MetricProvider provider) {
