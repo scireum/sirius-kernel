@@ -58,6 +58,16 @@ class SystemMetricProviderTest {
     }
 
     @Test
+    fun `measurements may be taken at negative times of the monotonic clock`() {
+        val provider = SystemMetricProvider()
+        provider.reportGCUtilization(RecordingCollector(), 100, -2_000)
+
+        val oneSecondLater = RecordingCollector()
+        provider.reportGCUtilization(oneSecondLater, 200, -1_000)
+        assertEquals(10.0, oneSecondLater.metrics[GC_UTILIZATION])
+    }
+
+    @Test
     fun `the GC utilization is reported as share of each interval rather than as its change`() {
         val provider = SystemMetricProvider()
         provider.reportGCUtilization(RecordingCollector(), 100, 10_000)
