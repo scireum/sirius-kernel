@@ -14,6 +14,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -52,6 +53,23 @@ class CombinedFutureTest {
         combinedFuture.add(future)
         future.fail(IllegalStateException("ThisIsExpected"))
         assertTrue { combinedFuture.asFuture().isCompleted }
+    }
+
+    @Test
+    fun `asFuture waits for all promises even if one of them has already failed`() {
+        val combinedFuture = CombinedFuture()
+        val failing = Future()
+        val pending = Future()
+        combinedFuture.add(failing)
+        combinedFuture.add(pending)
+        val failure = IllegalStateException("ThisIsExpected")
+
+        failing.fail(failure)
+        assertFalse { combinedFuture.asFuture().isCompleted }
+
+        pending.success()
+        assertTrue { combinedFuture.asFuture().isFailed }
+        assertSame(failure, combinedFuture.asFuture().failure)
     }
 
     @Test

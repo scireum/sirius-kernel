@@ -55,7 +55,7 @@ public class CombinedFuture {
     /**
      * Adds a promise to wait for.
      * <p>
-     * Note that one must not call <tt>add</tt> after calling <tt>await</tt>.
+     * Note that one must not call <tt>add</tt> after calling <tt>asFuture</tt>.
      *
      * @param promise the promise to wait for
      */
@@ -97,9 +97,12 @@ public class CombinedFuture {
     }
 
     /**
-     * Generates a new {@link Future} which completes if the last added promise completes or if any one of those fails.
+     * Returns a {@link Future} which completes once all added promises have completed.
+     * <p>
+     * The future also waits for all promises if one of them fails early. It then fails with the error of one of the
+     * failed promises, otherwise it completes successfully. Repeated calls return the same future.
      *
-     * @return a new future which can be used to add completion handlers for all added promises.
+     * @return a future which can be used to add completion handlers for all added promises.
      */
     public Future asFuture() {
         Future future = completionFuture.get();
