@@ -102,7 +102,7 @@ public class SystemMetricProvider implements MetricProvider {
             collectionRuns += gc.getCollectionCount();
         }
 
-        collector.differentialMetric("jvm_gc_runs", "jvm-gc-runs", "GCs ", collectionRuns, Metric.UNIT_PER_MIN);
+        collector.differentialMetric("jvm_gc_runs", "jvm-gc-runs", "GCs", collectionRuns, Metric.UNIT_PER_MIN);
 
         reportGCUtilization(collector, collectionTimeMillis, TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
     }
