@@ -102,10 +102,28 @@ public class SystemMetricProvider implements MetricProvider {
 
         collector.differentialMetric("jvm_gc_runs", "jvm-gc-runs", "GCs ", collectionRuns, Metric.UNIT_PER_MIN);
 
-        if (lastGCMeasurement > 0) {
-            long wallClockTimeMillis = System.currentTimeMillis() - lastGCMeasurement;
-            long gcUtilization = 100 * (collectionTimeMillis - lastGCTime) / wallClockTimeMillis;
+        reportGCUtilization(collector, collectionTimeMillis, System.currentTimeMillis());
+    }
 
+    /**
+     * Reports the share of the wall clock time spent in garbage collection since the last measurement.
+     * <p>
+     * The first call only records the measurement. If no time has passed since the last measurement, which happens
+     * when metrics are gathered twice within the same millisecond, nothing is reported and the last measurement is
+     * kept, so that the next call measures over the whole interval.
+     *
+     * @param collector            the collector to report to
+     * @param collectionTimeMillis the accumulated collection time of all garbage collectors
+     * @param nowMillis            the current wall clock time in milliseconds
+     */
+    void reportGCUtilization(MetricsCollector collector, long collectionTimeMillis, long nowMillis) {
+        if (lastGCMeasurement > 0) {
+            long wallClockTimeMillis = nowMillis - lastGCMeasurement;
+            if (wallClockTimeMillis <= 0) {
+                return;
+            }
+
+            long gcUtilization = 100 * (collectionTimeMillis - lastGCTime) / wallClockTimeMillis;
             collector.differentialMetric("jvm_gc_utilization",
                                          "jvm-gc-utilization",
                                          "GC Utilization",
@@ -114,7 +132,7 @@ public class SystemMetricProvider implements MetricProvider {
         }
 
         lastGCTime = collectionTimeMillis;
-        lastGCMeasurement = System.currentTimeMillis();
+        lastGCMeasurement = nowMillis;
     }
 
     private void gatherFrameworkMetrics(MetricsCollector collector) {
