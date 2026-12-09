@@ -10,6 +10,7 @@ package sirius.kernel.async;
 
 import sirius.kernel.Sirius;
 import sirius.kernel.commons.Strings;
+import sirius.kernel.commons.TimeProvider;
 import sirius.kernel.commons.Watch;
 import sirius.kernel.di.GlobalContext;
 import sirius.kernel.di.std.AutoRegister;
@@ -53,6 +54,9 @@ public abstract class BackgroundLoop {
 
     @Part
     private static GlobalContext globalContext;
+
+    @Part
+    private TimeProvider timeProvider;
 
     private Future loopExecuted = new Future();
     private volatile boolean enabled = true;
@@ -142,7 +146,7 @@ public abstract class BackgroundLoop {
         executing = true;
         try {
             Watch w = Watch.start();
-            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = timeProvider.localDateTimeNow();
             String executedWork = doWork();
             buildAndLogExecutionInfo(w, now, executedWork);
         } finally {

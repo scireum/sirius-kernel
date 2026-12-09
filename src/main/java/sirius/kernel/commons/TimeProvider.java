@@ -26,7 +26,7 @@ import java.time.LocalTime;
 public class TimeProvider {
 
     private Clock clock = Clock.systemDefaultZone();
-    private Clock utcClock = Clock.systemDefaultZone();
+    private Clock utcClock = Clock.systemUTC();
 
     /**
      * Wrapper for {@link LocalDateTime#now()}.
