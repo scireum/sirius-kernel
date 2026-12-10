@@ -20,7 +20,6 @@ import sirius.kernel.di.std.Register;
 import sirius.kernel.health.Exceptions;
 import sirius.kernel.health.Log;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -107,7 +106,7 @@ public class EndOfDayTaskExecutor implements EveryDay {
         EndOfDayTaskInfo info = getInfo(task);
         Watch w = Watch.start();
         try {
-            info.lastExecution = LocalDateTime.now();
+            info.lastExecution = timeProvider.localDateTimeNow();
             task.execute();
             info.lastExecutionWasSuccessful = true;
             info.lastErrorMessage = null;

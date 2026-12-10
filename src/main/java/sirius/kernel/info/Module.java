@@ -13,6 +13,7 @@ import sirius.kernel.commons.Strings;
 import sirius.kernel.nls.NLS;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -58,7 +59,7 @@ public class Module {
             details = Strings.apply("Version: %s, Build: %s (%s), Revision: %s",
                                     getVersion(),
                                     getBuild(),
-                                    fix(date, NLS.toMachineString(LocalDate.now())),
+                                    fix(date, NLS.toMachineString(LocalDate.now(ZoneId.systemDefault()))),
                                     getVCS());
         }
 
