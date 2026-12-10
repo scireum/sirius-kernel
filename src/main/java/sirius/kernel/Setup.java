@@ -26,6 +26,7 @@ import java.lang.management.OperatingSystemMXBean;
 import java.lang.management.RuntimeMXBean;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.logging.Formatter;
 import java.util.logging.Handler;
@@ -307,7 +308,7 @@ public class Setup {
         @Override
         public String format(LogRecord logRecord) {
             return String.format(consoleLogFormat,
-                                 dateTimeFormatter.format(LocalDateTime.now()),
+                                 dateTimeFormatter.format(LocalDateTime.now(ZoneId.systemDefault())),
                                  logRecord.getSourceClassName(),
                                  logRecord.getLoggerName(),
                                  logRecord.getLevel(),

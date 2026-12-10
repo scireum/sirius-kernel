@@ -1064,7 +1064,7 @@ public class Value {
             return defaultValue;
         }
         if (is(Instant.class)) {
-            return LocalDate.from((Instant) data);
+            return ((Instant) data).atZone(ZoneId.systemDefault()).toLocalDate();
         }
         if (is(LocalDate.class)) {
             return (LocalDate) data;
@@ -1115,13 +1115,13 @@ public class Value {
             return defaultValue;
         }
         if (is(Instant.class)) {
-            return LocalDateTime.from((Instant) data);
+            return LocalDateTime.ofInstant((Instant) data, ZoneId.systemDefault());
         }
         if (is(LocalDateTime.class)) {
             return (LocalDateTime) data;
         }
         if (is(LocalTime.class)) {
-            return ((LocalTime) data).atDate(LocalDate.now());
+            return ((LocalTime) data).atDate(LocalDate.now(ZoneId.systemDefault()));
         }
         if (is(ZonedDateTime.class)) {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
@@ -1165,7 +1165,7 @@ public class Value {
             return defaultValue;
         }
         if (is(Instant.class)) {
-            return LocalTime.from((Instant) data);
+            return LocalTime.ofInstant((Instant) data, ZoneId.systemDefault());
         }
         if (is(LocalDateTime.class)) {
             return ((LocalDateTime) data).toLocalTime();
@@ -1177,19 +1177,21 @@ public class Value {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalTime();
         }
         if (is(Date.class)) {
-            return LocalDateTime.from(Instant.ofEpochMilli(((Date) data).getTime())).toLocalTime();
+            return LocalTime.ofInstant(Instant.ofEpochMilli(((Date) data).getTime()), ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
-            return LocalDateTime.from(Instant.ofEpochMilli(((Calendar) data).getTimeInMillis())).toLocalTime();
+            return LocalTime.ofInstant(Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()),
+                                       ZoneId.systemDefault());
         }
         if (is(java.sql.Date.class)) {
-            return LocalDateTime.from(Instant.ofEpochMilli(((java.sql.Date) data).getTime())).toLocalTime();
+            return LocalTime.ofInstant(Instant.ofEpochMilli(((java.sql.Date) data).getTime()), ZoneId.systemDefault());
         }
         if (is(Timestamp.class)) {
-            return LocalDateTime.from(Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime())).toLocalTime();
+            return LocalTime.ofInstant(Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()),
+                                       ZoneId.systemDefault());
         }
         if (is(long.class) || is(Long.class)) {
-            return LocalDateTime.from(Instant.ofEpochMilli((long) data)).toLocalTime();
+            return LocalTime.ofInstant(Instant.ofEpochMilli((long) data), ZoneId.systemDefault());
         }
 
         return defaultValue;
@@ -1212,7 +1214,7 @@ public class Value {
             return defaultValue;
         }
         if (is(Instant.class)) {
-            return ZonedDateTime.from((Instant) data);
+            return ((Instant) data).atZone(ZoneId.systemDefault());
         }
         if (is(LocalDate.class)) {
             return ((LocalDate) data).atStartOfDay(ZoneId.systemDefault());
@@ -1221,22 +1223,22 @@ public class Value {
             return ((LocalDateTime) data).atZone(ZoneId.systemDefault());
         }
         if (is(LocalTime.class)) {
-            return ((LocalTime) data).atDate(LocalDate.now()).atZone(ZoneId.systemDefault());
+            return ((LocalTime) data).atDate(LocalDate.now(ZoneId.systemDefault())).atZone(ZoneId.systemDefault());
         }
         if (is(ZonedDateTime.class)) {
             return (ZonedDateTime) data;
         }
         if (is(Date.class)) {
-            return ZonedDateTime.from(Instant.ofEpochMilli(((Date) data).getTime()));
+            return Instant.ofEpochMilli(((Date) data).getTime()).atZone(ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
-            return ZonedDateTime.from(Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()));
+            return Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()).atZone(ZoneId.systemDefault());
         }
         if (is(java.sql.Date.class)) {
-            return ZonedDateTime.from(Instant.ofEpochMilli(((java.sql.Date) data).getTime()));
+            return Instant.ofEpochMilli(((java.sql.Date) data).getTime()).atZone(ZoneId.systemDefault());
         }
         if (is(Timestamp.class)) {
-            return ZonedDateTime.from(Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()));
+            return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()).atZone(ZoneId.systemDefault());
         }
         return defaultValue;
     }
@@ -1267,7 +1269,9 @@ public class Value {
             return ((LocalDateTime) data).atZone(ZoneId.systemDefault()).toInstant();
         }
         if (is(LocalTime.class)) {
-            return ((LocalTime) data).atDate(LocalDate.now()).atZone(ZoneId.systemDefault()).toInstant();
+            return ((LocalTime) data).atDate(LocalDate.now(ZoneId.systemDefault()))
+                                     .atZone(ZoneId.systemDefault())
+                                     .toInstant();
         }
         if (is(ZonedDateTime.class)) {
             return ((ZonedDateTime) data).toInstant();
