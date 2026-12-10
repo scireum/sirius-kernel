@@ -443,7 +443,7 @@ class ValueTest {
 
     @Test
     fun `coerce converts into amounts with the default scale`() {
-        assertEquals(BigDecimal("2.00000"), Value.of(2).coerce(Amount::class.java, null).amount)
+        assertEquals(BigDecimal("2.00000"), Value.of(2).coerce(Amount::class.java, null)!!.amount)
     }
 
     @ParameterizedTest
