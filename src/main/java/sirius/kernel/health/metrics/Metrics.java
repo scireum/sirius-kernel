@@ -11,6 +11,7 @@ package sirius.kernel.health.metrics;
 import sirius.kernel.Sirius;
 import sirius.kernel.async.Tasks;
 import sirius.kernel.commons.DataCollector;
+import sirius.kernel.commons.Explain;
 import sirius.kernel.di.std.Part;
 import sirius.kernel.di.std.Parts;
 import sirius.kernel.di.std.Register;
@@ -66,6 +67,9 @@ public class Metrics implements EveryMinute {
     /**
      * Contains all collected metrics
      */
+    @SuppressWarnings("java:S3077")
+    @Explain("Each collection replaces the list as a whole and never modifies it afterwards, and readers only get an "
+             + "unmodifiable view, so a volatile reference is sufficient.")
     private volatile List<Metric> metricsList = new ArrayList<>();
 
     /**

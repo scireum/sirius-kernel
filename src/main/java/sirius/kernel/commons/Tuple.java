@@ -133,6 +133,9 @@ public class Tuple<F, S> {
      * second components, <tt>false</tt> otherwise
      */
     @Override
+    @SuppressWarnings("java:S2162")
+    @Explain("ComparableTuple is excluded on purpose: it defines equality by its first component only, so treating "
+             + "it as equal here would make equality asymmetric.")
     public boolean equals(Object obj) {
         if (obj == null) {
             return false;

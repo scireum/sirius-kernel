@@ -8,6 +8,8 @@
 
 package sirius.kernel.async;
 
+import sirius.kernel.commons.Explain;
+
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -34,6 +36,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public class CombinedFuture {
 
     private final AtomicInteger promisesOpen = new AtomicInteger(0);
+    @SuppressWarnings("java:S3077")
+    @Explain("The error is only ever replaced as a whole and never modified, so a volatile reference is sufficient.")
     private volatile Throwable lastError;
 
     /**
