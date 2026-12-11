@@ -21,6 +21,9 @@ public interface MetricProvider {
 
     /**
      * Invoked roughly every minute to collect all available metrics.
+     * <p>
+     * {@link Metrics} never invokes this concurrently, so implementations may keep state between two calls without
+     * further synchronization.
      *
      * @param collector the interface used to provide metrics
      */

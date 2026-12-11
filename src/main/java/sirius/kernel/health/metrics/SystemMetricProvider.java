@@ -27,6 +27,7 @@ import java.lang.management.MemoryUsage;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Provides core metrics for the operating system, the Java Virtual Machine and central frameworks.
@@ -36,6 +37,7 @@ public class SystemMetricProvider implements MetricProvider {
 
     private final List<GarbageCollectorMXBean> gcs = ManagementFactory.getGarbageCollectorMXBeans();
     private final List<MemoryPoolMXBean> pools = ManagementFactory.getMemoryPoolMXBeans();
+    private volatile boolean hasGCMeasurement = false;
     private volatile long lastGCMeasurement = 0;
     private volatile long lastGCTime = 0;
 
@@ -100,21 +102,42 @@ public class SystemMetricProvider implements MetricProvider {
             collectionRuns += gc.getCollectionCount();
         }
 
-        collector.differentialMetric("jvm_gc_runs", "jvm-gc-runs", "GCs ", collectionRuns, Metric.UNIT_PER_MIN);
+        collector.differentialMetric("jvm_gc_runs", "jvm-gc-runs", "GCs", collectionRuns, Metric.UNIT_PER_MIN);
 
-        if (lastGCMeasurement > 0) {
-            long wallClockTimeMillis = System.currentTimeMillis() - lastGCMeasurement;
+        reportGCUtilization(collector, collectionTimeMillis, TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+    }
+
+    /**
+     * Reports the share of the elapsed time spent in garbage collection since the last measurement.
+     * <p>
+     * The first call only records the measurement. If no time has passed since the last measurement, which happens
+     * when metrics are gathered twice within the same millisecond, nothing is reported and the last measurement is
+     * kept, so that the next call measures over the whole interval. The time is taken from a monotonic clock, so that
+     * adjustments of the wall clock cannot distort the interval.
+     *
+     * @param collector            the collector to report to
+     * @param collectionTimeMillis the accumulated collection time of all garbage collectors
+     * @param nowMillis            the current time in milliseconds of a monotonic clock like {@link System#nanoTime()},
+     *                             which may be zero or negative
+     */
+    void reportGCUtilization(MetricsCollector collector, long collectionTimeMillis, long nowMillis) {
+        if (hasGCMeasurement) {
+            long wallClockTimeMillis = nowMillis - lastGCMeasurement;
+            if (wallClockTimeMillis <= 0) {
+                return;
+            }
+
             long gcUtilization = 100 * (collectionTimeMillis - lastGCTime) / wallClockTimeMillis;
-
-            collector.differentialMetric("jvm_gc_utilization",
-                                         "jvm-gc-utilization",
-                                         "GC Utilization",
-                                         gcUtilization,
-                                         Metric.UNIT_PERCENT);
+            collector.metric("jvm_gc_utilization",
+                             "jvm-gc-utilization",
+                             "GC Utilization",
+                             gcUtilization,
+                             Metric.UNIT_PERCENT);
         }
 
         lastGCTime = collectionTimeMillis;
-        lastGCMeasurement = System.currentTimeMillis();
+        lastGCMeasurement = nowMillis;
+        hasGCMeasurement = true;
     }
 
     private void gatherFrameworkMetrics(MetricsCollector collector) {
