@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import sirius.kernel.async.CallContext;
+import sirius.kernel.commons.Explain;
 import sirius.kernel.commons.TimeProvider;
 import sirius.kernel.di.Injector;
 
@@ -45,6 +46,8 @@ public class SiriusExtension implements BeforeAllCallback, BeforeEachCallback, A
     }
 
     @Override
+    @SuppressWarnings("java:S8692")
+    @Explain("Resetting to the system clocks is the purpose: no test may leak a fixed clock into the next one.")
     public void afterEach(ExtensionContext context) {
         TimeProvider timeProvider = Injector.context().getPart(TimeProvider.class);
         if (timeProvider != null) {

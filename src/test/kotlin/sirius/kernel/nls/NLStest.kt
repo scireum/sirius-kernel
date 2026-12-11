@@ -37,6 +37,11 @@ class NLSTest {
         @JvmStatic
         private lateinit var timeProvider: TimeProvider
 
+        /**
+         * A time zone with daylight saving time, so that tests can run across a time change on any machine.
+         */
+        private val BERLIN: ZoneId = ZoneId.of("Europe/Berlin")
+
         @JvmStatic
         private fun `generator for parseUserString fails when expected`(): Stream<Arguments?>? {
             return Stream.of(
@@ -567,12 +572,69 @@ class NLSTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        2026-03-29T01:15 | vor einer Stunde
+        2026-03-29T01:50 | vor 40 Minuten"""
+    )
+    fun `toSpokenDate() measures the time since a date time across a daylight saving time change`(
+        dateTime: LocalDateTime,
+        expected: String
+    ) {
+        // In Berlin, 02:00 became 03:00 on this day, so 01:15 was 75 minutes and 01:50 was 40 minutes ago...
+        withClockAt(LocalDateTime.of(2026, 3, 29, 3, 30), BERLIN) {
+            assertEquals(expected, NLS.toSpokenDate(dateTime))
+        }
+    }
+
+    @Test
+    fun `toSpokenDate() measures the time until a date time across a daylight saving time change`() {
+        // In Berlin, 02:00 became 03:00 on this day, so 03:15 was only 45 minutes after 01:30...
+        withClockAt(LocalDateTime.of(2026, 3, 29, 1, 30), BERLIN) {
+            assertEquals("in der nächsten Stunde", NLS.toSpokenDate(LocalDateTime.of(2026, 3, 29, 3, 15)))
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        2026-10-25T02:05 | vor wenigen Minuten
+        2026-10-25T01:50 | vor einer Stunde"""
+    )
+    fun `toSpokenDate() measures the time since a date time while the clocks repeat an hour`(
+        dateTime: LocalDateTime,
+        expected: String
+    ) {
+        // In Berlin, 03:00 became 02:00 again on this day. At 02:10 in winter time, 02:05 is most likely the one just
+        // before, while 01:50 lies before the change and was 80 minutes ago...
+        val now = LocalDateTime.of(2026, 10, 25, 2, 10).atZone(BERLIN).withLaterOffsetAtOverlap()
+        withClockAt(now) {
+            assertEquals(expected, NLS.toSpokenDate(dateTime))
+        }
+    }
+
     /**
      * Runs the given block while the [TimeProvider] reports the given local date and time as "now".
+     *
+     * @param now the local date and time to report
+     * @param zone the time zone of the clock, which defaults to the system time zone
+     * @param block the code to run
      */
-    private fun withClockAt(now: LocalDateTime, block: () -> Unit) {
-        val zone = ZoneId.systemDefault()
-        timeProvider.setClock(Clock.fixed(now.atZone(zone).toInstant(), zone))
+    private fun withClockAt(now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault(), block: () -> Unit) {
+        withClockAt(now.atZone(zone), block)
+    }
+
+    /**
+     * Runs the given block while the [TimeProvider] reports the given point in time as "now", in its time zone.
+     *
+     * This permits to pick either occurrence of a wall-clock time which is repeated when the clocks are turned back.
+     *
+     * @param now the point in time to report, whose zone also becomes the zone of the clock
+     * @param block the code to run
+     */
+    private fun withClockAt(now: ZonedDateTime, block: () -> Unit) {
+        timeProvider.setClock(Clock.fixed(now.toInstant(), now.zone))
         try {
             block()
         } finally {

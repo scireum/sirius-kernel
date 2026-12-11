@@ -969,7 +969,7 @@ public class NLS {
             return "";
         }
 
-        LocalDateTime now = now();
+        ZonedDateTime now = now();
         if (ChronoUnit.HOURS.isSupportedBy(date)) {
             return formatSpokenDateWithTime(date, now);
         } else {
@@ -983,14 +983,16 @@ public class NLS {
      * Uses the {@link TimeProvider} so that tests can supply a fixed clock. As this class may be used before the
      * framework has injected all parts, it falls back to the system clock in this case. Unless a test configures
      * otherwise, both use the system default time zone (for the provider: as it was when its clock was created).
+     * <p>
+     * The result carries the zone of the clock, so that given local date times can be interpreted in it.
      *
-     * @return the current date and time
+     * @return the current date and time in the zone of the clock
      */
-    private static LocalDateTime now() {
+    private static ZonedDateTime now() {
         if (timeProvider != null) {
-            return timeProvider.localDateTimeNow();
+            return ZonedDateTime.now(timeProvider.getClock());
         }
-        return LocalDateTime.now(Clock.systemDefaultZone());
+        return ZonedDateTime.now(Clock.systemDefaultZone());
     }
 
     private static String formatSpokenDate(Temporal date, LocalDate today) {
@@ -1016,9 +1018,12 @@ public class NLS {
         }
     }
 
-    private static String formatSpokenDateWithTime(Temporal date, LocalDateTime now) {
-        // We have a time, perform some nice formatting...
-        LocalDateTime givenDateTime = LocalDateTime.from(date);
+    private static String formatSpokenDateWithTime(Temporal date, ZonedDateTime now) {
+        // We have a time, perform some nice formatting. The given wall-clock time is interpreted in the zone of the
+        // clock, so that all intervals below are measured in real time, even across a daylight saving time change.
+        // When the clocks are turned back, a wall-clock time occurs twice: we then prefer the current offset, as
+        // the given time most likely lies close to now...
+        ZonedDateTime givenDateTime = ZonedDateTime.ofLocal(LocalDateTime.from(date), now.getZone(), now.getOffset());
         if (givenDateTime.isAfter(now)) {
             return formatSpokenFutureDateWithTime(date, givenDateTime, now);
         }
@@ -1035,8 +1040,8 @@ public class NLS {
     }
 
     private static String formatSpokenFutureDateWithTime(Temporal date,
-                                                         LocalDateTime givenDateTime,
-                                                         LocalDateTime now) {
+                                                         ZonedDateTime givenDateTime,
+                                                         ZonedDateTime now) {
         if (givenDateTime.isBefore(now.plusHours(1))) {
             return NLS.get("NLS.nextHour");
         }
@@ -1050,7 +1055,7 @@ public class NLS {
         return getTimeFormat(getCurrentLanguage()).format(date);
     }
 
-    private static String formatSpokenRecentDateWithTime(LocalDateTime givenDateTime, LocalDateTime now) {
+    private static String formatSpokenRecentDateWithTime(ZonedDateTime givenDateTime, ZonedDateTime now) {
         if (givenDateTime.isAfter(now.minusMinutes(30))) {
             return NLS.get("NLS.someMinutesAgo");
         }
