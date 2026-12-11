@@ -365,6 +365,23 @@ class XMLStructuredOutputTest {
         assertFailsWith<IllegalArgumentException> { generator.endOutput() }
     }
 
+    @Test
+    fun `null attribute values are written as empty attributes`() {
+        val generator = XMLGenerator()
+        generator.buildBegin("root")
+            .addAttribute("xmlns", "t", "urn:test")
+            .addAttribute("version", null)
+            .addAttribute("t", "kind", null)
+            .build()
+        generator.beginObject("other", Attribute.set("id", null))
+        generator.endObject()
+        generator.endOutput()
+
+        val xml = generator.generate()
+        assertTrue(xml.contains("""<root xmlns:t="urn:test" version="" t:kind="">"""), xml)
+        assertTrue(xml.contains("""<other id=""/>"""), xml)
+    }
+
     /**
      * Runs the given producer against a fresh [XMLGenerator] and parses the result.
      *

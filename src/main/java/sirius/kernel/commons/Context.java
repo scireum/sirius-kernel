@@ -73,10 +73,20 @@ public class Context implements Map<String, Object> {
         return Value.of(get(key));
     }
 
+    /**
+     * Associates the given value with the given key, applying the same checks as {@link #set(String, Object)}.
+     *
+     * @param key   the key to which the value will be bound
+     * @param value the value to be associated with the given key
+     * @return the value previously associated with the key, or <tt>null</tt> if there was none (or it was
+     * <tt>null</tt>), as specified by {@link Map#put(Object, Object)}
+     * @throws IllegalArgumentException if the given value is a {@link Value} or an {@link Optional}
+     */
     @Override
     public Object put(String key, Object value) {
+        Object previousValue = data.get(key);
         set(key, value);
-        return value;
+        return previousValue;
     }
 
     /**
@@ -95,9 +105,18 @@ public class Context implements Map<String, Object> {
         return data.remove(key);
     }
 
+    /**
+     * Puts all entries of the given map into this context, applying the same checks as
+     * {@link #set(String, Object)} to each of them.
+     * <p>
+     * Entries are put one after another, therefore all entries preceding a rejected one remain in the context.
+     *
+     * @param m the entries to put into this context
+     * @throws IllegalArgumentException if one of the given values is a {@link Value} or an {@link Optional}
+     */
     @Override
     public void putAll(Map<? extends String, ?> m) {
-        data.putAll(m);
+        m.forEach(this::set);
     }
 
     @Override
@@ -193,6 +212,8 @@ public class Context implements Map<String, Object> {
      *
      * @param data the name value pairs to be put into the context
      * @return <tt>this</tt> to permit fluent method calls
+     * @throws IllegalArgumentException if one of the given values is a {@link Value} or an {@link Optional}
+     * @see #putAll(Map)
      */
     public Context setAll(Map<String, Object> data) {
         putAll(data);

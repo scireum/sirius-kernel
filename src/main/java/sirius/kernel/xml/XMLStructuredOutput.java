@@ -30,6 +30,9 @@ import java.nio.charset.StandardCharsets;
  * Represents a {@link StructuredOutput} emitting XML data.
  * <p>
  * Can be used to construct XML using the <tt>StructuredOutput</tt> interface.
+ * <p>
+ * Just like a <tt>null</tt> property becomes an empty element, an {@link Attribute} with a <tt>null</tt> value is
+ * written as an empty attribute (<tt>name=""</tt>), so that the attribute is present but carries no value.
  */
 public class XMLStructuredOutput extends AbstractStructuredOutput {
 
@@ -240,7 +243,8 @@ public class XMLStructuredOutput extends AbstractStructuredOutput {
             if (attributes != null) {
                 attrs = new AttributesImpl();
                 for (Attribute attr : attributes) {
-                    attrs.addAttribute("", "", attr.getName(), "CDATA", String.valueOf(attr.getValue()));
+                    Object value = attr.getValue();
+                    attrs.addAttribute("", "", attr.getName(), "CDATA", value == null ? "" : String.valueOf(value));
                 }
             }
             transformerHandler.startElement("", "", name, attrs);

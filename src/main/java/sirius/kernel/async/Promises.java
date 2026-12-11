@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -91,7 +92,8 @@ public class Promises {
      *
      * @param list the list of promises to convert.
      * @param <V>  the type of each promise.
-     * @return the promise which will complete if all promises completed or if at least on failed.
+     * @return the promise which will complete if all promises completed or if at least one failed. It is completed
+     * exactly once, so if several promises fail, only the first failure is reported.
      */
     public static <V> Promise<List<V>> parallel(List<Promise<V>> list) {
         final Promise<List<V>> result = new Promise<>();
@@ -111,8 +113,10 @@ public class Promises {
             resultList.add(null);
         }
 
-        // Keep track when we're finished
-        final CountDownLatch latch = new CountDownLatch(list.size());
+        // Keep track when we're finished. The result must be completed exactly once, even if the last promises
+        // complete (or several promises fail) simultaneously in different threads
+        final AtomicInteger pendingPromises = new AtomicInteger(list.size());
+        final AtomicBoolean completed = new AtomicBoolean();
 
         // Iterate over all promises and create a completion handler, which either forwards a failure or which places
         // a successfully computed value in the created result list
@@ -122,23 +126,22 @@ public class Promises {
             promise.onComplete(new CompletionHandler<V>() {
                 @Override
                 public void onSuccess(@Nullable V value) throws Exception {
-                    if (!result.isFailed()) {
-                        // onSuccess can be called from any thread -> sync on resultList...
-                        synchronized (resultList) {
-                            resultList.set(currentIndex, value);
-                        }
+                    // onSuccess can be called from any thread -> sync on resultList...
+                    synchronized (resultList) {
+                        resultList.set(currentIndex, value);
+                    }
 
-                        // Keep track how many results we're waiting for and forward the result when we're finished.
-                        latch.countDown();
-                        if (latch.getCount() <= 0) {
-                            result.success(resultList);
-                        }
+                    // Keep track how many results we're waiting for and forward the result when we're finished.
+                    if (pendingPromises.decrementAndGet() == 0 && completed.compareAndSet(false, true)) {
+                        result.success(resultList);
                     }
                 }
 
                 @Override
                 public void onFailure(Throwable throwable) throws Exception {
-                    result.fail(throwable);
+                    if (completed.compareAndSet(false, true)) {
+                        result.fail(throwable);
+                    }
                 }
             });
             index++;

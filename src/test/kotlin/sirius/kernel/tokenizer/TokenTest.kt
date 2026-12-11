@@ -160,20 +160,18 @@ class TokenTest {
         assertEquals(expected, token(type, "if").isKeyword(*candidates.toCandidates()))
     }
 
-    @ParameterizedTest(name = "{0} token, candidates [{1}]: {2}")
-    @CsvSource(
-        delimiter = '|', textBlock = """
-        ID     |            | true
-        ID     | other name | true
-        ID     | other      | false
-        SYMBOL |            | false"""
-    )
-    fun `isIdentifier checks the type and optionally the trigger`(
+    @ParameterizedTest(name = "{0} token, candidates {1}: {2}")
+    @MethodSource("generator for isIdentifier checks the type and optionally the content")
+    fun `isIdentifier checks the type and optionally the content`(
         type: Token.TokenType,
-        candidates: String?,
+        candidates: Array<String?>,
         expected: Boolean
     ) {
-        assertEquals(expected, token(type, "name").isIdentifier(*candidates.toCandidates()))
+        val token = Token.create(type, Position.UNKNOWN)
+        token.setContent("name")
+        token.setTrigger("trigger")
+
+        assertEquals(expected, token.isIdentifier(*candidates))
     }
 
     @ParameterizedTest(name = "{0} token, candidates [{1}]: {2}")
@@ -285,6 +283,19 @@ class TokenTest {
                 Arguments.of(arrayOf("+", null, "*"), true),
                 Arguments.of(arrayOf("+", null), false),
                 Arguments.of(arrayOf<String?>(), false)
+            )
+        }
+
+        @JvmStatic
+        private fun `generator for isIdentifier checks the type and optionally the content`(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of(Token.TokenType.ID, arrayOf<String?>(), true),
+                Arguments.of(Token.TokenType.ID, arrayOf("other", "name"), true),
+                Arguments.of(Token.TokenType.ID, arrayOf("other"), false),
+                Arguments.of(Token.TokenType.ID, arrayOf("trigger"), false),
+                Arguments.of(Token.TokenType.ID, arrayOf("NAME"), false),
+                Arguments.of(Token.TokenType.ID, arrayOf(null, "other"), false),
+                Arguments.of(Token.TokenType.SYMBOL, arrayOf<String?>(), false)
             )
         }
 

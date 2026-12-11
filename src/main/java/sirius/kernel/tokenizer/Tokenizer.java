@@ -9,9 +9,11 @@
 package sirius.kernel.tokenizer;
 
 import java.io.Reader;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -103,7 +105,7 @@ public class Tokenizer extends Lookahead<Token> {
      * Contains all characters which are used to delimit a string, and also a second character which is used to
      * escape characters within this string. '\0' means no escaping.
      */
-    private final Map<Character, Character> stringDelimiters = new IdentityHashMap<>();
+    private final Map<Character, Character> stringDelimiters = new HashMap<>();
 
     /**
      * Creates a new tokenizer for the given input
@@ -207,7 +209,8 @@ public class Tokenizer extends Lookahead<Token> {
     /**
      * Determines if the underlying input is looking at the start of a number.
      * <p>
-     * By default this is either indicated by a digit or by '-' followed by a digit or a '.' followed by a digit.
+     * By default this is either indicated by a digit or by '-' followed by a digit or a decimal separator followed by
+     * a digit (optionally preceded by a '-').
      *
      * @return <tt>true</tt> if the current input is the start of a numeric constant, <tt>false</tt> otherwise
      */
@@ -215,8 +218,8 @@ public class Tokenizer extends Lookahead<Token> {
     protected boolean isAtStartOfNumber() {
         return input.current().isDigit()
                || input.current().is('-') && input.next().isDigit()
-               || input.current().is('-') && input.next().is('.') && input.next(2).isDigit()
-               || input.current().is('.') && input.next().isDigit();
+               || input.current().is('-') && input.next().is(decimalSeparator) && input.next(2).isDigit()
+               || input.current().is(decimalSeparator) && input.next().isDigit();
     }
 
     /**
@@ -336,9 +339,7 @@ public class Tokenizer extends Lookahead<Token> {
             if (escapeChar != '\0' && input.current().is(escapeChar)) {
                 result.addToSource(input.consume());
                 if (!handleStringEscape(separator, escapeChar, result)) {
-                    problemCollector.add(ParseError.error(input.next(),
-                                                          String.format("Cannot use '%s' as escaped character",
-                                                                        input.next().getStringValue())));
+                    skipInvalidEscape(result);
                 }
             } else {
                 result.addToContent(input.consume());
@@ -353,10 +354,32 @@ public class Tokenizer extends Lookahead<Token> {
     }
 
     /**
+     * Reports and skips the current character, which cannot be escaped.
+     * <p>
+     * Like other invalid input, the character is kept in the source but not added to the content. A line break or
+     * the end of input is left alone, as it ends the string, which is then reported as unterminated.
+     *
+     * @param stringToken the string constant being parsed
+     */
+    private void skipInvalidEscape(Token stringToken) {
+        if (input.current().isNewLine() || input.current().isEndOfInput()) {
+            return;
+        }
+        problemCollector.add(ParseError.error(input.current(),
+                                              String.format("Cannot use '%s' as escaped character",
+                                                            input.current().getStringValue())));
+        stringToken.addToSource(input.consume());
+    }
+
+    /**
      * Evaluates an string escape like \n
      * <p>
      * The escape character is already consumed. Therefore the input points at the character to escape. This method
      * must consume all escaped characters.
+     * <p>
+     * If <tt>false</tt> is returned, nothing must have been consumed: the current character is then reported as
+     * invalid escape and skipped, keeping it in the source but not in the content of the string. A line break or the
+     * end of input is not reported here, as it ends the string, which is then reported as unterminated.
      *
      * @param separator   the delimiter of this string constant
      * @param escapeChar  the escape character used
@@ -365,8 +388,7 @@ public class Tokenizer extends Lookahead<Token> {
      */
     protected boolean handleStringEscape(char separator, char escapeChar, Token stringToken) {
         if (input.current().is(separator)) {
-            stringToken.addToContent(separator);
-            stringToken.addToSource(input.consume());
+            stringToken.addToContent(input.consume());
             return true;
         } else if (input.current().is(escapeChar)) {
             stringToken.silentAddToContent(escapeChar);
@@ -428,7 +450,7 @@ public class Tokenizer extends Lookahead<Token> {
     protected Token handleKeywords(Token idToken) {
         String keyword = keywords.get(keywordsCaseSensitive ?
                                       idToken.getContents().intern() :
-                                      idToken.getContents().toLowerCase().intern());
+                                      idToken.getContents().toLowerCase(Locale.ROOT).intern());
         if (keyword != null) {
             Token keywordToken = Token.create(Token.TokenType.KEYWORD, idToken);
             keywordToken.setTrigger(keyword);
@@ -522,7 +544,11 @@ public class Tokenizer extends Lookahead<Token> {
      */
     protected Token fetchNumber() {
         Token result = Token.create(Token.TokenType.INTEGER, input.current());
-        result.addToContent(input.consume());
+        if (input.current().is(decimalSeparator)) {
+            result = handleDecimalSeparatorInNumber(result);
+        } else {
+            result.addToContent(input.consume());
+        }
         while (isAtNumericCharacter()) {
             if (input.current().is(groupingSeparator)) {
                 result.addToSource(input.consume());
@@ -575,12 +601,13 @@ public class Tokenizer extends Lookahead<Token> {
     private Token handleScientificSeparatorInNumber(Token result) {
         if (result.is(Token.TokenType.SCIENTIFIC_DECIMAL)) {
             problemCollector.add(ParseError.error(input.current(), "Unexpected scientific notation separators"));
+            result.addToSource(input.consume());
         } else {
             Token scientificDecimalToken = Token.create(Token.TokenType.SCIENTIFIC_DECIMAL, result);
             scientificDecimalToken.setContent(result.getContents() + scientificNotationSeparator);
-            scientificDecimalToken.setSource(result.getSource() + scientificNotationSeparator);
+            scientificDecimalToken.setSource(result.getSource());
             result = scientificDecimalToken;
-            input.consume();
+            result.addToSource(input.consume());
             if (input.current().is('+') || input.current().is('-')) {
                 result.addToContent(input.consume());
             }
@@ -621,7 +648,7 @@ public class Tokenizer extends Lookahead<Token> {
      * @param keyword the keyword to be added to the list of known keywords.
      */
     public void addKeyword(String keyword) {
-        keywords.put(keywordsCaseSensitive ? keyword.intern() : keyword.toLowerCase().intern(), keyword);
+        keywords.put(keywordsCaseSensitive ? keyword.intern() : keyword.toLowerCase(Locale.ROOT).intern(), keyword);
     }
 
     /**

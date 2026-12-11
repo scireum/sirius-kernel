@@ -31,6 +31,7 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -571,24 +572,37 @@ public class Value {
             if (data instanceof Double) {
                 return (T) (Integer) ((Long) Math.round((Double) data)).intValue();
             }
-            return (T) getInteger();
+            return orDefault((T) getInteger(), defaultValue);
         }
         if (Long.class.equals(targetClazz) || long.class.equals(targetClazz)) {
             if (data instanceof Double) {
                 return (T) (Long) Math.round((Double) data);
             }
-            return (T) getLong();
+            return orDefault((T) getLong(), defaultValue);
         }
         if (String.class.equals(targetClazz)) {
             return (T) NLS.toMachineString(data);
         }
         if (BigDecimal.class.equals(targetClazz)) {
-            return (T) getBigDecimal();
+            return orDefault((T) getBigDecimal(), defaultValue);
         }
         if (Amount.class.equals(targetClazz)) {
-            return (T) getAmount();
+            BigDecimal amount = getBigDecimal();
+            return amount == null ? defaultValue : (T) Amount.of(amount);
         }
         return continueCoerceWithDateTypes(targetClazz, defaultValue);
+    }
+
+    /**
+     * Returns the given converted value or, if no conversion was possible, the given default value.
+     *
+     * @param converted    the result of a conversion which is <tt>null</tt> if the conversion failed
+     * @param defaultValue the value to fall back to
+     * @param <T>          the type of the values
+     * @return <tt>converted</tt> if it is non-null, <tt>defaultValue</tt> otherwise
+     */
+    private static <T> T orDefault(@Nullable T converted, T defaultValue) {
+        return converted != null ? converted : defaultValue;
     }
 
     @SuppressWarnings("unchecked")
@@ -637,10 +651,29 @@ public class Value {
                 return (T) Enum.valueOf((Class<Enum>) targetClazz, asString(""));
             } catch (Exception exception) {
                 Exceptions.ignore(exception);
-                return (T) Enum.valueOf((Class<Enum>) targetClazz, asString("").toUpperCase());
+                return coerceToUpperCaseEnumConstant(targetClazz, defaultValue);
             }
         }
         return continueCoerceWithConversion(targetClazz, defaultValue);
+    }
+
+    /**
+     * Resolves the upper-cased string representation as constant of the given enum or returns the default value if
+     * there is no such constant.
+     *
+     * @param targetClazz  the enum class to resolve the constant in
+     * @param defaultValue the value to return if no matching constant exists
+     * @param <T>          the type of the enum
+     * @return the matching enum constant or <tt>defaultValue</tt>
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private <T> T coerceToUpperCaseEnumConstant(Class<T> targetClazz, T defaultValue) {
+        try {
+            return (T) Enum.valueOf((Class<Enum>) targetClazz, asString("").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            Exceptions.ignore(exception);
+            return defaultValue;
+        }
     }
 
     private <T> T continueCoerceWithConversion(Class<T> targetClazz, T defaultValue) {
@@ -1076,18 +1109,10 @@ public class Value {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalDate();
         }
         if (is(Date.class)) {
-            return Instant.ofEpochMilli(((Date) data).getTime()).atZone(ZoneId.systemDefault()).toLocalDate();
+            return toInstant((Date) data).atZone(ZoneId.systemDefault()).toLocalDate();
         }
         if (is(Calendar.class)) {
             return Instant.ofEpochMilli(((Calendar) data).getTimeInMillis())
-                          .atZone(ZoneId.systemDefault())
-                          .toLocalDate();
-        }
-        if (is(java.sql.Date.class)) {
-            return Instant.ofEpochMilli(((java.sql.Date) data).getTime()).atZone(ZoneId.systemDefault()).toLocalDate();
-        }
-        if (is(Timestamp.class)) {
-            return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime())
                           .atZone(ZoneId.systemDefault())
                           .toLocalDate();
         }
@@ -1127,18 +1152,10 @@ public class Value {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
         }
         if (is(Date.class)) {
-            return LocalDateTime.ofInstant(Instant.ofEpochMilli(((Date) data).getTime()), ZoneId.systemDefault());
+            return LocalDateTime.ofInstant(toInstant((Date) data), ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
             return LocalDateTime.ofInstant(Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()),
-                                           ZoneId.systemDefault());
-        }
-        if (is(java.sql.Date.class)) {
-            return LocalDateTime.ofInstant(Instant.ofEpochMilli(((java.sql.Date) data).getTime()),
-                                           ZoneId.systemDefault());
-        }
-        if (is(Timestamp.class)) {
-            return LocalDateTime.ofInstant(Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()),
                                            ZoneId.systemDefault());
         }
         if (is(long.class) || is(Long.class)) {
@@ -1177,17 +1194,10 @@ public class Value {
             return ((ZonedDateTime) data).withZoneSameInstant(ZoneId.systemDefault()).toLocalTime();
         }
         if (is(Date.class)) {
-            return LocalTime.ofInstant(Instant.ofEpochMilli(((Date) data).getTime()), ZoneId.systemDefault());
+            return LocalTime.ofInstant(toInstant((Date) data), ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
             return LocalTime.ofInstant(Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()),
-                                       ZoneId.systemDefault());
-        }
-        if (is(java.sql.Date.class)) {
-            return LocalTime.ofInstant(Instant.ofEpochMilli(((java.sql.Date) data).getTime()), ZoneId.systemDefault());
-        }
-        if (is(Timestamp.class)) {
-            return LocalTime.ofInstant(Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()),
                                        ZoneId.systemDefault());
         }
         if (is(long.class) || is(Long.class)) {
@@ -1229,16 +1239,13 @@ public class Value {
             return (ZonedDateTime) data;
         }
         if (is(Date.class)) {
-            return Instant.ofEpochMilli(((Date) data).getTime()).atZone(ZoneId.systemDefault());
+            return toInstant((Date) data).atZone(ZoneId.systemDefault());
         }
         if (is(Calendar.class)) {
             return Instant.ofEpochMilli(((Calendar) data).getTimeInMillis()).atZone(ZoneId.systemDefault());
         }
-        if (is(java.sql.Date.class)) {
-            return Instant.ofEpochMilli(((java.sql.Date) data).getTime()).atZone(ZoneId.systemDefault());
-        }
-        if (is(Timestamp.class)) {
-            return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime()).atZone(ZoneId.systemDefault());
+        if (is(long.class) || is(Long.class)) {
+            return Instant.ofEpochMilli((long) data).atZone(ZoneId.systemDefault());
         }
         return defaultValue;
     }
@@ -1277,18 +1284,31 @@ public class Value {
             return ((ZonedDateTime) data).toInstant();
         }
         if (is(Date.class)) {
-            return Instant.ofEpochMilli(((Date) data).getTime());
+            return toInstant((Date) data);
         }
         if (is(Calendar.class)) {
             return Instant.ofEpochMilli(((Calendar) data).getTimeInMillis());
         }
-        if (is(java.sql.Date.class)) {
-            return Instant.ofEpochMilli(((java.sql.Date) data).getTime());
-        }
-        if (is(Timestamp.class)) {
-            return Instant.ofEpochMilli(((java.sql.Timestamp) data).getTime());
+        if (is(long.class) || is(Long.class)) {
+            return Instant.ofEpochMilli((long) data);
         }
         return defaultValue;
+    }
+
+    /**
+     * Converts the given legacy date into an {@link Instant}.
+     * <p>
+     * A {@link Timestamp} keeps its full (nanosecond) precision. Other dates are converted via their epoch
+     * milliseconds, as {@link java.sql.Date#toInstant()} and {@link java.sql.Time#toInstant()} are unsupported.
+     *
+     * @param date the date to convert
+     * @return the point in time represented by the given date
+     */
+    private static Instant toInstant(Date date) {
+        if (date instanceof Timestamp timestamp) {
+            return timestamp.toInstant();
+        }
+        return Instant.ofEpochMilli(date.getTime());
     }
 
     /**
@@ -1608,11 +1628,11 @@ public class Value {
         }
         String value = asString();
         if (length < 0) {
-            length = length * -1;
-            if (value.length() < length) {
+            // Compare without negating the length, as -Integer.MIN_VALUE overflows...
+            if (length <= -value.length()) {
                 return "";
             }
-            return value.substring(length);
+            return value.substring(-length);
         } else {
             if (value.length() < length) {
                 return value;
@@ -1642,11 +1662,11 @@ public class Value {
         }
         String value = asString();
         if (length < 0) {
-            length = length * -1;
-            if (value.length() < length) {
-                return value;
+            // Compare without negating the length, as -Integer.MIN_VALUE overflows...
+            if (length <= -value.length()) {
+                return "";
             }
-            return value.substring(0, value.length() - length);
+            return value.substring(0, value.length() + length);
         } else {
             if (value.length() < length) {
                 return value;
@@ -1878,18 +1898,20 @@ public class Value {
 
     /**
      * Replaces the given regular expression <tt>pattern</tt> with the given replacement in the string representation
-     * of the wrapped object
+     * of the wrapped object.
+     * <p>
+     * Just like {@link #replace(String, String)}, this leaves this value untouched and returns a new one.
      *
      * @param pattern     the regular expression to replace
      * @param replacement the replacement to be used for <tt>pattern</tt>
-     * @return a <tt>Value</tt> where all occurrences of pattern in the string <tt>representation</tt> of the
+     * @return a new <tt>Value</tt> where all occurrences of pattern in the string <tt>representation</tt> of the
      * wrapped value are replaced by <tt>replacement</tt>. If the wrapped value is null, <tt>this</tt>
      * is returned.
      */
     @Nonnull
     public Value regExReplace(String pattern, String replacement) {
         if (data != null) {
-            data = data.toString().replaceAll(pattern, replacement);
+            return Value.of(data.toString().replaceAll(pattern, replacement));
         }
         return this;
     }

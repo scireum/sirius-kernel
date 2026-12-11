@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.NullAndEmptySource
 import java.io.Serializable
+import java.util.Locale
 import java.util.stream.Stream
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -170,6 +171,35 @@ class ReflectionTest {
     @MethodSource("generator for isSubclassOf checks assignability")
     fun `isSubclassOf checks assignability`(type: Class<*>, subclass: Class<*>, expected: Boolean) {
         assertEquals(expected, Reflection.isSubclassOf(type, subclass))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|', textBlock = """
+        i  | I
+        id | Id"""
+    )
+    fun `toFirstUpper does not depend on the default locale`(input: String, expected: String) {
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+
+            assertEquals(expected, Reflection.toFirstUpper(input))
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
+    fun `getter does not depend on the default locale`() {
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+
+            assertEquals("getId", Reflection.getter(Child::class.java, "id").name)
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
     }
 
     /**

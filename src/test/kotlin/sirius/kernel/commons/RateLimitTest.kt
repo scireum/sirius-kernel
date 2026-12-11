@@ -8,10 +8,14 @@
 
 package sirius.kernel.commons
 
+import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.util.concurrent.TimeUnit
+import java.util.stream.Stream
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -69,5 +73,27 @@ class RateLimitTest {
         val limit = RateLimit.timeInterval(1, TimeUnit.HOURS)
         assertTrue(limit.toString().matches(Regex("Every 3600000 ms: \\d+ ms to go\\.\\.\\.")))
         assertEquals("Every 0 ms: Ready to go...", RateLimit.timeInterval(0, TimeUnit.SECONDS).toString())
+    }
+
+    @ParameterizedTest(name = "{0}, checked {1} times")
+    @MethodSource("generator for a new time based limit permits no call before the first interval has elapsed")
+    fun `a new time based limit permits no call before the first interval has elapsed`(
+        limit: RateLimit,
+        checks: Int
+    ) {
+        assertEquals(List(checks) { false }, List(checks) { limit.check() })
+    }
+
+    companion object {
+        @JvmStatic
+        private fun `generator for a new time based limit permits no call before the first interval has elapsed`(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of(named("timeInterval(1, HOURS)", RateLimit.timeInterval(1, TimeUnit.HOURS)), 1),
+                Arguments.of(
+                    named("nTimesPerInterval(1, HOURS, 3)", RateLimit.nTimesPerInterval(1, TimeUnit.HOURS, 3)),
+                    4
+                )
+            )
+        }
     }
 }

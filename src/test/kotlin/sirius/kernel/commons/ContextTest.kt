@@ -144,6 +144,30 @@ class ContextTest {
         assertEquals("Context: [{a=1, b=2}]", Context.create().set("b", 2).set("a", 1).toString())
     }
 
+    @Test
+    fun `put returns the previously associated value like Map#put`() {
+        val context = Context.create()
+        assertNull(context.put("a", 1))
+        assertEquals(1, context.put("a", 2))
+        assertEquals(2, context["a"])
+    }
+
+    @Test
+    fun `putIfAbsent returns null for a new key and keeps an existing value`() {
+        val context = Context.create()
+        assertNull(context.putIfAbsent("a", 1))
+        assertEquals(1, context.putIfAbsent("a", 2))
+        assertEquals(1, context["a"])
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("generator for putAll and setAll reject Value and Optional like set")
+    fun `putAll and setAll reject Value and Optional like set`(store: (Context) -> Any?) {
+        val context = Context.create()
+        assertFailsWith<IllegalArgumentException> { store(context) }
+        assertTrue(context.isEmpty())
+    }
+
     companion object {
         @JvmStatic
         private fun `generator for set rejects Value and Optional`(): Stream<Arguments> {
@@ -169,6 +193,22 @@ class ContextTest {
                 Arguments.of(listOf("a", "b"), true),
                 Arguments.of(emptyList<String>(), true),
                 Arguments.of(listOf("a", "c"), false)
+            )
+        }
+
+        @JvmStatic
+        private fun `generator for putAll and setAll reject Value and Optional like set`(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of(
+                    named(
+                        "putAll with a Value",
+                        { context: Context -> context.putAll(mapOf("v" to Value.of(1))) })
+                ),
+                Arguments.of(
+                    named(
+                        "setAll with an Optional",
+                        { context: Context -> context.setAll(mapOf("o" to Optional.of(1))) })
+                )
             )
         }
     }

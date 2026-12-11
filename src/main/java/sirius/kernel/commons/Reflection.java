@@ -17,6 +17,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Helper class for generic reflection tasks.
@@ -40,9 +41,9 @@ public class Reflection {
             return string;
         }
         if (string.length() == 1) {
-            return string.toUpperCase();
+            return string.toUpperCase(Locale.ROOT);
         }
-        return string.substring(0, 1).toUpperCase() + string.substring(1);
+        return string.substring(0, 1).toUpperCase(Locale.ROOT) + string.substring(1);
     }
 
     /**
